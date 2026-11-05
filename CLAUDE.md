@@ -3,7 +3,7 @@
 ## What this is
 A tool that reads a business's customer reviews, finds recurring problems and strengths, and suggests actions, with every finding linked to the reviews behind it.
 Users: business managers who need to decide what to fix first, and who must be able to check every claim.
-Done by 26 Nov: upload a review file, see ranked themes with clickable evidence, "unsure" cases flagged, recommendations citing review ids, and eval/compare_to_humans.py showing at least 80% recall against human labels.
+Done by 26 Nov: upload a review file, see themes ranked by number of different reviews (ties: lower average rating first) with clickable evidence, "unsure" cases flagged, recommendations citing review ids, and eval/compare_to_humans.py showing at least 80% recall against human labels, where a human issue counts as found if a tool theme cites at least half of its review ids.
 
 ## How to run it
 Windows (macOS/Linux in brackets):
@@ -26,11 +26,11 @@ One process serves both the page and the API on port 8000. Keep it that way.
 - frontend/: plain HTML, CSS and JavaScript. No framework, no build step.
 - data/reviews/: review files to analyse. data/human_labels/: human-found issues, used for evaluation.
 - eval/: scripts that measure the tool against the human labels.
-- tests/: every feature starts here with a failing test.
+- tests/: every backend feature starts here with a failing pytest test. Frontend changes are checked by hand in the browser; report what you clicked and saw.
 
 ## How to behave
 1. Never let the model count, add or compute percentages. It returns structured items, and stats.py does the arithmetic.
-2. Every finding carries a review id and an exact quote. If evidence.py cannot match the quote, flag the finding. Do not keep it silently.
+2. Every finding carries a review id and an exact quote. A finding is flagged if the model said "unsure" or evidence.py cannot match the quote (ignoring case, spacing and curly vs. straight quotes). The page shows flagged findings, but they don't count in totals or rankings.
 3. "unsure" is always an allowed model answer. Pass it to the page as a flag; never force a guess.
 4. State your assumptions and your plan before editing. If the request is ambiguous, ask.
 5. Make the smallest change that works, and touch only the files the task needs.
