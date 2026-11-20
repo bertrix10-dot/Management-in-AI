@@ -6,7 +6,7 @@ The input is the customer reviews (id, product: the product or service purchased
 The ledger adapts to each finding: different kinds of findings need different details shown, and the model (through backend/llm.py) chooses which ones. It only chooses what to show; every number comes from stats.py and every quote must pass evidence.py.
 Users: business managers who need to decide what to fix first, and who must be able to check every claim.
 Ranking: problems and strengths are ranked separately, problems shown first. Within each, themes are ranked by the number of different reviews behind them; ties go to the lower average rating first.
-Success: eval/compare_to_humans.py shows at least 80% recall against the human labels. A human issue counts as found if a tool theme cites at least half of its review ids.
+Success: eval/compare_to_humans.py shows at least 80% recall against the human labels. A human-labelled theme counts as found if a tool theme cites at least half of its review ids.
 
 ## How to run it
 Windows (macOS/Linux in brackets):
@@ -29,7 +29,7 @@ One process serves both the page and the API on port 8000. Keep it that way.
 - backend/recommend.py: the report agent. One run over all themes: it reads a compact theme index, calls stats.py tools for detail, and returns ledger building blocks that name their sources.
 - backend/stats.py: every count, percentage and ranking, computed in Python, plus the analysis tools the report agent calls.
 - frontend/: plain HTML, CSS and JavaScript. No framework, no build step.
-- data/reviews/: review files to analyse. data/human_labels/: human-found issues, used for evaluation.
+- data/reviews/: review files to analyse. data/human_labels/: human-found themes and cross-theme patterns, used for evaluation.
 - eval/: scripts that measure the tool against the human labels.
 - tests/: every backend feature starts here with a failing pytest test. Frontend changes are checked by hand in the browser; report what you clicked and saw.
 
