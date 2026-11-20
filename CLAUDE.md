@@ -2,8 +2,11 @@
 
 ## What this is
 A tool that reads a business's customer reviews, finds recurring problems and strengths, and suggests actions, with every finding linked to the reviews behind it.
+The input is the customer reviews (id, product: the product or service purchased, buyer, date, rating 1-5, comment), and the output is a custom ledger displaying all the findings in a clear and actionable manner.
+The ledger adapts to each finding: different kinds of findings need different details shown, and the model (through backend/llm.py) chooses which ones. It only chooses what to show; every number comes from stats.py and every quote must pass evidence.py.
 Users: business managers who need to decide what to fix first, and who must be able to check every claim.
-Done by 26 Nov: upload a review file, see themes ranked by number of different reviews (ties: lower average rating first) with clickable evidence, "unsure" cases flagged, recommendations citing review ids, and eval/compare_to_humans.py showing at least 80% recall against human labels, where a human issue counts as found if a tool theme cites at least half of its review ids.
+Ranking: problems and strengths are ranked separately, problems shown first. Within each, themes are ranked by the number of different reviews behind them; ties go to the lower average rating first.
+Success: eval/compare_to_humans.py shows at least 80% recall against the human labels. A human issue counts as found if a tool theme cites at least half of its review ids.
 
 ## How to run it
 Windows (macOS/Linux in brackets):
@@ -20,9 +23,11 @@ One process serves both the page and the API on port 8000. Keep it that way.
 ## Where things live
 - backend/main.py: FastAPI app, the API routes and the static frontend. The only entry point.
 - backend/llm.py: the ONLY file that calls the model. Every other module goes through it.
-- backend/loader.py, extract.py, themes.py, recommend.py: the pipeline, in that order.
-- backend/evidence.py: checks that each quote appears word for word in the review it cites.
-- backend/stats.py: every count, percentage and ranking, computed in Python.
+- The pipeline, in order: loader.py → extract.py → evidence.py → vote.py → themes.py → stats.py → recommend.py.
+- backend/evidence.py: checks that each quote appears word for word in the review it cites. Runs right after extract.py, before anything is voted on or counted.
+- backend/vote.py: sends each "unsure" item to 3 voters through llm.py; only a unanimous answer resolves it.
+- backend/recommend.py: the report agent. One run over all themes: it reads a compact theme index, calls stats.py tools for detail, and returns ledger building blocks that name their sources.
+- backend/stats.py: every count, percentage and ranking, computed in Python, plus the analysis tools the report agent calls.
 - frontend/: plain HTML, CSS and JavaScript. No framework, no build step.
 - data/reviews/: review files to analyse. data/human_labels/: human-found issues, used for evaluation.
 - eval/: scripts that measure the tool against the human labels.
@@ -30,8 +35,8 @@ One process serves both the page and the API on port 8000. Keep it that way.
 
 ## How to behave
 1. Never let the model count, add or compute percentages. It returns structured items, and stats.py does the arithmetic.
-2. Every finding carries a review id and an exact quote. A finding is flagged if the model said "unsure" or evidence.py cannot match the quote (ignoring case, spacing and curly vs. straight quotes). The page shows flagged findings, but they don't count in totals or rankings.
-3. "unsure" is always an allowed model answer. Pass it to the page as a flag; never force a guess.
+2. Every finding carries a review id and an exact quote. A finding is flagged if evidence.py cannot match the quote (ignoring case, spacing and curly vs. straight quotes), or if the model said "unsure" and the vote did not resolve it. The page shows flagged findings, but they don't count in totals or rankings. Findings resolved by vote do count, and the page marks them as resolved by vote.
+3. "unsure" is always an allowed answer, for the extractor and for every voter; never force a guess. An "unsure" item goes to 3 voters (backend/vote.py) and is resolved only if all 3 give the same answer; otherwise it stays flagged. The threshold and voter setup are provisional (see NOTES.md).
 4. State your assumptions and your plan before editing. If the request is ambiguous, ask.
 5. Make the smallest change that works, and touch only the files the task needs.
 6. Write or update the test first, see it fail, then write the code.
@@ -43,6 +48,7 @@ One process serves both the page and the API on port 8000. Keep it that way.
 - No database. Reviews are files in data/, and results are computed per request.
 - No features nobody asked for: no login, no user accounts, no second server.
 - Never call the model outside backend/llm.py.
+- Never send buyer names to the model or show them on the page. loader.py replaces each name with an anonymous buyer key.
 - Never edit or delete a test to make it pass. Fix the code, or explain why the test is wrong.
 - Never read, print or commit .env, and never ask for the API key.
 
