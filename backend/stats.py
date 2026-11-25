@@ -53,6 +53,15 @@ def rank_themes(themes: Iterable[Theme], reviews_by_id: Mapping[str, Review]) ->
     return ranking
 
 
+MAIN_MIN_REVIEWS = 3  # PROVISIONAL (NOTES.md): a theme is in the main list with at least this many reviews...
+MAIN_MIN_SHARE = 0.01  # ...and at least this share of all reviews. Smaller themes are collapsed, never dropped.
+
+
+def is_main(stats: ThemeStats) -> bool:
+    """True if the theme belongs in the main list of the ledger; False if it goes in the collapsed section."""
+    return stats.review_count >= MAIN_MIN_REVIEWS and stats.share >= MAIN_MIN_SHARE
+
+
 # --- Analysis tools for the report agent ---------------------------------------------------------
 # Each returns a small Table: rows largest first, capped, plus how many rows there were before the cap,
 # so the agent knows when something was left out. Only counted observations (not flagged) are used.
@@ -195,6 +204,15 @@ def _find_theme(name: str, themes: Iterable[Theme]) -> Theme:
         if theme.name == name:
             return theme
     raise ValueError(f"unknown theme {name!r}")
+
+
+def theme_summary(theme_name: str, themes: Iterable[Theme], reviews_by_id: Mapping[str, Review]) -> Table:
+    """One theme's review count, share of all reviews and average rating, as a one-row table."""
+    stats = theme_stats(_find_theme(theme_name, themes), reviews_by_id)
+    if stats is None:
+        raise ValueError(f"theme {theme_name!r} has no counted reviews (all its items are flagged)")
+    row = (stats.theme.name, stats.theme.kind, stats.review_count, stats.share, stats.average_rating)
+    return _table(("theme", "kind", "review_count", "share", "average_rating"), [row], MAX_ROWS)
 
 
 def compare_periods(

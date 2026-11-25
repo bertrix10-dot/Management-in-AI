@@ -2,7 +2,7 @@
 
 ## What this is
 A tool that reads a business's customer reviews, finds recurring problems and strengths, and suggests actions, with every finding linked to the reviews behind it.
-The input is the customer reviews (id, product: the product or service purchased, buyer, date, rating 1-5, comment), and the output is a custom ledger displaying all the findings in a clear and actionable manner.
+The input is the customer reviews (id, product: the product or service purchased, buyer, date, rating 1-5, comment), and the output is a custom ledger displaying all the findings in a clear and actionable manner. Main findings are shown in full; small ones are collapsed, never dropped (threshold provisional, see NOTES.md).
 The ledger adapts to each finding: different kinds of findings need different details shown, and the model (through backend/llm.py) chooses which ones. It only chooses what to show; every number comes from stats.py and every quote must pass evidence.py.
 Users: business managers who need to decide what to fix first, and who must be able to check every claim.
 Ranking: problems and strengths are ranked separately, problems shown first. Within each, themes are ranked by the number of different reviews behind them; ties go to the lower average rating first.
@@ -23,11 +23,12 @@ One process serves both the page and the API on port 8000. Keep it that way.
 ## Where things live
 - backend/main.py: FastAPI app, the API routes and the static frontend. The only entry point.
 - backend/llm.py: the ONLY file that calls the model. Every other module goes through it.
-- The pipeline, in order: loader.py → extract.py → evidence.py → vote.py → themes.py → stats.py → recommend.py.
+- The pipeline, in order: loader.py → extract.py → evidence.py → vote.py → themes.py → stats.py → recommend.py → ledger.py.
 - backend/evidence.py: checks that each quote appears word for word in the review it cites. Runs right after extract.py, before anything is voted on or counted.
 - backend/vote.py: sends each "unsure" item to 3 voters through llm.py; only a unanimous answer resolves it.
 - backend/recommend.py: the report agent. One run over all themes: it reads a compact theme index, calls stats.py tools for detail, and returns ledger building blocks that name their sources.
 - backend/stats.py: every count, percentage and ranking, computed in Python, plus the analysis tools the report agent calls.
+- backend/ledger.py: checks the report agent's building blocks, fills every number from stats.py, and builds the page data, always with the full ranking and the flagged items. No model calls.
 - frontend/: plain HTML, CSS and JavaScript. No framework, no build step.
 - data/reviews/: review files to analyse. data/human_labels/: human-found themes and cross-theme patterns, used for evaluation.
 - eval/: scripts that measure the tool against the human labels.

@@ -5,7 +5,7 @@ import pytest
 
 from backend.extract import Observation
 from backend.loader import Review
-from backend.stats import rank_themes, theme_stats
+from backend.stats import ThemeStats, is_main, rank_themes, theme_stats, theme_summary
 from backend.themes import Theme
 
 
@@ -93,3 +93,37 @@ def test_themes_with_only_flagged_observations_are_not_ranked():
     ranking = rank_themes([theme("Late delivery", obs("R1", status="flagged"))], REVIEWS)
 
     assert ranking.problems == []
+
+
+# --- relevance threshold and theme summary ----------------------------------------------------
+
+
+def stats_with(review_count, share):
+    return ThemeStats(theme=theme("T"), review_ids=(), review_count=review_count, average_rating=3.0, share=share)
+
+
+@pytest.mark.parametrize(
+    "review_count, share, main",
+    [
+        (3, 0.015, True),  # 3 of 200 reviews
+        (2, 0.01, False),  # fewer than 3 reviews
+        (50, 0.01, True),  # 50 of 5,000 reviews: exactly 1%
+        (49, 0.0098, False),  # 49 of 5,000 reviews: under 1%
+    ],
+)
+def test_main_list_needs_three_reviews_and_one_percent(review_count, share, main):
+    assert is_main(stats_with(review_count, share)) is main
+
+
+def test_theme_summary_is_a_one_row_table():
+    table = theme_summary("Late delivery", [theme("Late delivery", obs("R1"), obs("R2"))], REVIEWS)
+
+    assert table.columns == ("theme", "kind", "review_count", "share", "average_rating")
+    assert table.rows == (("Late delivery", "problem", 2, 0.4, 1.5),)
+
+
+def test_theme_summary_refuses_unknown_or_all_flagged_themes():
+    with pytest.raises(ValueError, match="unknown theme"):
+        theme_summary("Missing", [], REVIEWS)
+    with pytest.raises(ValueError, match="no counted"):
+        theme_summary("Late", [theme("Late", obs("R1", status="flagged"))], REVIEWS)

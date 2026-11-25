@@ -1,0 +1,388 @@
+# Builds the ledger page data from the report agent's building blocks (NOTES.md, "building blocks").
+# Checks every block, runs the stats.py tool calls behind numbers, charts and tables, fills placeholders,
+# and always adds the full ranking and the flagged items. Pure code: no model calls.
+import re
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+
+from backend import stats
+from backend.extract import COUNTED_STATUSES, Observation
+from backend.loader import Review
+from backend.themes import Theme
+
+CONNECTION_MIN_REVIEWS = 5  # PROVISIONAL (NOTES.md): fewer shared reviews = "possible link, low evidence"
+PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+class BlockError(Exception):
+    """A problem with one block, worded so the agent can fix it."""
+
+
+@dataclass(frozen=True)
+class Context:
+    themes: Sequence[Theme]
+    reviews_by_id: Mapping[str, Review]
+    flagged: Sequence[Observation] = ()  # flagged items that are in no theme (e.g. quotes that never matched)
+
+    def names_with_digits(self) -> list[str]:
+        """Theme and product names that contain digits ("iPhone 15"); digits inside them are not typed numbers."""
+        names = {theme.name for theme in self.themes} | {review.product for review in self.reviews_by_id.values()}
+        return sorted((name for name in names if any(c.isdigit() for c in name)), key=len, reverse=True)
+
+
+# --- Tools the agent can name as a source -------------------------------------------------------
+
+
+def _period(value: Any) -> tuple[date, date]:
+    start, end = value
+    return date.fromisoformat(start), date.fromisoformat(end)
+
+
+TOOLS: dict[str, Callable[[Mapping[str, Any], Context], stats.Table]] = {
+    "theme_summary": lambda a, c: stats.theme_summary(a["theme"], c.themes, c.reviews_by_id),
+    "crosstab": lambda a, c: stats.crosstab(a["a"], a["b"], c.themes, c.reviews_by_id, a.get("where")),
+    "co_occurrence": lambda a, c: stats.co_occurrence(a["theme"], c.themes),
+    "keyword_search": lambda a, c: stats.keyword_search(a["keyword"], c.reviews_by_id),
+    "quotes_for_reviews": lambda a, c: stats.quotes_for_reviews(a["review_ids"], c.themes),
+    "compare_periods": lambda a, c: stats.compare_periods(
+        _period(a["period_a"]), _period(a["period_b"]), c.themes, c.reviews_by_id
+    ),
+    "contrast_products": lambda a, c: stats.contrast_products(
+        a["problem_theme"], a["strength_theme"], c.themes, c.reviews_by_id
+    ),
+    "silent_reviews": lambda a, c: stats.silent_reviews(c.themes, c.reviews_by_id),
+    "buyer_history": lambda a, c: stats.buyer_history(c.themes, c.reviews_by_id, a.get("buyer")),
+    "rating_mismatch": lambda a, c: stats.rating_mismatch(c.themes, c.reviews_by_id),
+    "emerging_themes": lambda a, c: stats.emerging_themes(
+        c.themes, c.reviews_by_id, window_days=a.get("window_days"), window_share=a.get("window_share")
+    ),
+    "anomalies": lambda a, c: stats.anomalies(c.reviews_by_id),
+}
+
+
+def run_tool(call: Any, ctx: Context) -> stats.Table:
+    if not isinstance(call, Mapping) or not isinstance(call.get("tool"), str):
+        raise BlockError('a source must look like {"tool": "<name>", "args": {...}}')
+    name, args = call["tool"], call.get("args", {})
+    if name not in TOOLS:
+        raise BlockError(f"unknown tool {name!r}; use one of: {', '.join(TOOLS)}")
+    if not isinstance(args, Mapping):
+        raise BlockError(f"{name}: args must be an object")
+    try:
+        return TOOLS[name](args, ctx)
+    except KeyError as error:
+        raise BlockError(f"{name}: missing setting {error.args[0]!r}") from None
+    except (ValueError, TypeError) as error:
+        raise BlockError(f"{name}: {error}") from None
+
+
+# --- Numbers: picked from a tool result and formatted by code ------------------------------------
+
+
+def format_value(column: str, value: Any) -> str:
+    if column == "change":  # difference between two shares: percentage points, not percent
+        return f"{value * 100:+.0f} points"
+    if column.startswith("share"):
+        return f"{value * 100:.0f}%"
+    if column == "average_rating":
+        return f"{value:.1f}"
+    if isinstance(value, float):
+        return f"{value:.2f}"
+    return str(value)
+
+
+def resolve_value(ref: Any, ctx: Context) -> str:
+    """{"tool", "args", "row": {column: value}, "column"} -> one formatted value. "row" may be left out
+    when the tool returns a single row."""
+    table = run_tool(ref, ctx)
+    column = ref.get("column")
+    if column not in table.columns:
+        raise BlockError(f"{ref['tool']}: no column {column!r}; columns are {', '.join(table.columns)}")
+    selector = ref.get("row", {})
+    if not isinstance(selector, Mapping):
+        raise BlockError(f'{ref["tool"]}: "row" must be an object like {{"theme": "Late delivery"}}')
+    for key in selector:
+        if key not in table.columns:
+            raise BlockError(f"{ref['tool']}: no column {key!r} to pick a row by")
+    matches = [
+        row
+        for row in table.rows
+        if all(str(row[table.columns.index(key)]) == str(value) for key, value in selector.items())
+    ]
+    if len(matches) != 1:
+        raise BlockError(
+            f"{ref['tool']}: {len(matches)} rows match {dict(selector)}; pick exactly one with \"row\" "
+            f"(the first {len(table.rows)} of {table.total_rows} rows are available)"
+        )
+    return format_value(column, matches[0][table.columns.index(column)])
+
+
+# --- Field checks ----------------------------------------------------------------------------------
+
+
+def _text_field(block: Mapping, name: str) -> str:
+    value = block.get(name)
+    if not isinstance(value, str) or not value.strip():
+        raise BlockError(f"{name!r} must be non-empty text")
+    return value
+
+
+def _list_field(block: Mapping, name: str) -> list[str]:
+    value = block.get(name)
+    if not isinstance(value, list) or not value or not all(isinstance(item, str) for item in value):
+        raise BlockError(f"{name!r} must be a non-empty list of text")
+    return value
+
+
+def _typed_number(text: str, ctx: Context) -> bool:
+    text = PLACEHOLDER.sub("", text)
+    for name in ctx.names_with_digits():
+        text = re.sub(re.escape(name), "", text, flags=re.IGNORECASE)
+    return re.search(r"\d", text) is not None
+
+
+def _plain(block: Mapping, name: str, ctx: Context, errors: list[str]) -> str:
+    """Text without placeholders (headings, titles, labels): no numbers at all."""
+    text = _text_field(block, name)
+    if _typed_number(text, ctx):
+        errors.append(f"{name!r} contains a number typed directly; numbers come from stat, chart and table blocks")
+    return text
+
+
+def _filled(block: Mapping, ctx: Context, errors: list[str]) -> str:
+    """The block's "text" with every {placeholder} replaced by a value computed from its source in "values"."""
+    text = _text_field(block, "text")
+    values = block.get("values", {})
+    if not isinstance(values, Mapping):
+        raise BlockError('"values" must be an object: placeholder name -> source')
+    if _typed_number(text, ctx):
+        errors.append(
+            "'text' contains a number typed directly; write a placeholder such as {late_share} "
+            'and give its source in "values"'
+        )
+    filled = {}
+    for name in dict.fromkeys(PLACEHOLDER.findall(text)):
+        if name not in values:
+            errors.append(f'placeholder {{{name}}} has no source in "values"')
+            continue
+        try:
+            filled[name] = resolve_value(values[name], ctx)
+        except BlockError as error:
+            errors.append(f"placeholder {{{name}}}: {error}")
+    return PLACEHOLDER.sub(lambda match: filled.get(match.group(1), match.group(0)), text)
+
+
+def _review_ids(block: Mapping, ctx: Context, errors: list[str]) -> list[str]:
+    review_ids = _list_field(block, "review_ids")
+    unknown = [review_id for review_id in review_ids if review_id not in ctx.reviews_by_id]
+    if unknown:
+        errors.append(f"unknown review id(s): {', '.join(unknown)}")
+    return review_ids
+
+
+def _themes_by_name(ctx: Context) -> dict[str, Theme]:
+    return {theme.name: theme for theme in ctx.themes}
+
+
+def _theme_names(block: Mapping, ctx: Context, errors: list[str]) -> list[str]:
+    names = _list_field(block, "themes")
+    unknown = [name for name in names if name not in _themes_by_name(ctx)]
+    if unknown:
+        errors.append(f"unknown theme(s): {', '.join(unknown)}")
+    return names
+
+
+def _counted_ids(theme: Theme) -> set[str]:
+    return {o.review_id for o in theme.observations if o.status in COUNTED_STATUSES}
+
+
+# --- One renderer per block type ---------------------------------------------------------------------
+
+
+def _heading(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    return {"type": "heading", "text": _plain(block, "text", ctx, errors)}
+
+
+def _paragraph(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # text and highlight
+    text = _filled(block, ctx, errors)
+    return {"type": block["type"], "text": text, "review_ids": _review_ids(block, ctx, errors)}
+
+
+def _stat(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    label = _plain(block, "label", ctx, errors)
+    if "value" not in block:
+        raise BlockError('"value" is missing: give a source with "tool", "args", "row" and "column"')
+    return {"type": "stat", "label": label, "value": resolve_value(block["value"], ctx)}
+
+
+def _quotes(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    quotes = [
+        {"review_id": review_id, "theme": theme.name, "quote": o.quote, "resolved_by_vote": o.status == "resolved_by_vote"}
+        for review_id in _review_ids(block, ctx, errors)
+        for theme in ctx.themes
+        for o in theme.observations
+        if o.review_id == review_id and o.status in COUNTED_STATUSES
+    ]
+    if not quotes and not errors:
+        errors.append("none of these reviews has a counted quote")
+    return {"type": "quotes", "quotes": quotes[: stats.MAX_QUOTES]}
+
+
+def _table(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    title = _plain(block, "title", ctx, errors)
+    table = run_tool(block.get("source"), ctx)
+    return {
+        "type": "table",
+        "title": title,
+        "columns": list(table.columns),
+        "rows": [[format_value(column, value) for column, value in zip(table.columns, row)] for row in table.rows],
+        "total_rows": table.total_rows,
+    }
+
+
+def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_chart and line_chart
+    title = _plain(block, "title", ctx, errors)
+    table = run_tool(block.get("source"), ctx)
+    x, y, series = block.get("x"), block.get("y"), block.get("series")
+    for name, column in [("x", x), ("y", y)] + ([("series", series)] if series is not None else []):
+        if column not in table.columns:
+            raise BlockError(f"{name!r}: no column {column!r}; columns are {', '.join(table.columns)}")
+    if not table.rows:
+        raise BlockError("the source returned no rows; there is nothing to draw")
+    x_at, y_at = table.columns.index(x), table.columns.index(y)
+    if not all(isinstance(row[y_at], (int, float)) and not isinstance(row[y_at], bool) for row in table.rows):
+        raise BlockError(f"'y': column {y!r} is not a number")
+    groups: dict[str, list] = {}
+    for row in table.rows:
+        name = str(row[table.columns.index(series)]) if series is not None else y
+        groups.setdefault(name, []).append([row[x_at], row[y_at]])
+    if block["type"] == "line_chart":
+        for points in groups.values():
+            points.sort(key=lambda point: str(point[0]))
+    return {
+        "type": block["type"],
+        "title": title,
+        "x": x,
+        "y": y,
+        "y_is_share": y.startswith("share") or y == "change",
+        "series": [{"name": name, "points": groups[name]} for name in sorted(groups)],
+        "total_rows": table.total_rows,
+    }
+
+
+def _connection(block: Mapping, ctx: Context, errors: list[str]) -> dict | None:
+    names = _theme_names(block, ctx, errors)
+    if len(names) != 2 or names[0] == names[1]:
+        raise BlockError("'themes' must name two different themes")
+    text = _filled(block, ctx, errors)
+    if errors:
+        return None
+    by_name = _themes_by_name(ctx)
+    shared = sorted(_counted_ids(by_name[names[0]]) & _counted_ids(by_name[names[1]]))
+    if not shared:
+        raise BlockError(f"{names[0]!r} and {names[1]!r} share no reviews; there is no link to show")
+    return {
+        "type": "connection",
+        "themes": names,
+        "text": text,
+        "shared_reviews": len(shared),
+        "review_ids": shared,
+        "evidence": "finding" if len(shared) >= CONNECTION_MIN_REVIEWS else "possible link, low evidence",
+    }
+
+
+def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    text = _filled(block, ctx, errors)
+    names = _theme_names(block, ctx, errors)
+    review_ids = _review_ids(block, ctx, errors)
+    ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
+    rank = {s.theme.name: (s.theme.kind, i) for ranked in (ranking.problems, ranking.strengths) for i, s in enumerate(ranked, 1)}
+    not_ranked = [name for name in names if name in _themes_by_name(ctx) and name not in rank]
+    if not_ranked:
+        errors.append(f"theme(s) with no counted reviews: {', '.join(not_ranked)}")
+    addresses = sorted(
+        ({"theme": name, "kind": rank[name][0], "rank": rank[name][1]} for name in names if name in rank),
+        key=lambda a: (a["kind"] != "problem", a["rank"]),
+    )
+    return {"type": "action", "text": text, "addresses": addresses, "review_ids": review_ids}
+
+
+RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
+    "heading": _heading,
+    "text": _paragraph,
+    "highlight": _paragraph,
+    "stat": _stat,
+    "quotes": _quotes,
+    "table": _table,
+    "bar_chart": _chart,
+    "line_chart": _chart,
+    "connection": _connection,
+    "action": _action,
+}
+
+
+def render_block(block: Any, ctx: Context) -> tuple[dict | None, list[str]]:
+    """(page data, []) for a valid block, or (None, [what is wrong, ...])."""
+    if not isinstance(block, Mapping) or block.get("type") not in RENDERERS:
+        kind = block.get("type") if isinstance(block, Mapping) else block
+        return None, [f"unknown block type {kind!r}; use one of: {', '.join(RENDERERS)}"]
+    errors: list[str] = []
+    try:
+        rendered = RENDERERS[block["type"]](block, ctx, errors)
+    except BlockError as error:
+        errors.append(str(error))
+    return (None, errors) if errors else (rendered, [])
+
+
+# --- The whole ledger -----------------------------------------------------------------------------------
+
+
+def check_blocks(blocks: Any, ctx: Context) -> list[str]:
+    """Every problem in the agent's draft, numbered by block, to send back for a redraft."""
+    if not isinstance(blocks, list):
+        return ["the report must be a list of blocks"]
+    messages = []
+    for number, block in enumerate(blocks, 1):
+        kind = block.get("type") if isinstance(block, Mapping) else None
+        messages += [f"block {number} ({kind}): {error}" for error in render_block(block, ctx)[1]]
+    return messages
+
+
+def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
+    """Page data: the agent's report (failing blocks replaced by a flagged notice), the full ranking and
+    the flagged items. The ranking and the flagged items are always added; the agent cannot remove them."""
+    report = []
+    for block in blocks:
+        rendered, errors = render_block(block, ctx)
+        report.append(rendered if not errors else {"type": "flagged_block", "errors": errors})
+    return {"report": report, "ranking": _ranking_section(ctx), "flagged": _flagged_section(ctx)}
+
+
+def _ranking_section(ctx: Context) -> dict:
+    ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
+
+    def entry(s: stats.ThemeStats) -> dict:
+        return {
+            "theme": s.theme.name,
+            "kind": s.theme.kind,
+            "review_count": s.review_count,
+            "share": format_value("share", s.share),
+            "average_rating": format_value("average_rating", s.average_rating),
+            "review_ids": list(s.review_ids),
+            "main": stats.is_main(s),
+            "resolved_by_vote": sum(1 for o in s.theme.observations if o.status == "resolved_by_vote"),
+        }
+
+    return {"problems": [entry(s) for s in ranking.problems], "strengths": [entry(s) for s in ranking.strengths]}
+
+
+def _flagged_section(ctx: Context) -> list[dict]:
+    items = [o for theme in ctx.themes for o in theme.observations if o.status == "flagged"] + list(ctx.flagged)
+    seen, section = set(), []
+    for o in items:
+        if (o.review_id, o.quote) not in seen:
+            seen.add((o.review_id, o.quote))
+            section.append({"review_id": o.review_id, "kind": o.kind, "topic": o.topic, "quote": o.quote})
+    return section
