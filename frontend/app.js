@@ -1,6 +1,7 @@
 // Page logic: sends reviews to the API and draws the ledger from its building blocks (text, quotes, charts,
 // tables), with evidence links, "resolved by vote" marks and flagged findings.
-// So far it switches pages and reads a chosen reviews file in the browser. Nothing is sent anywhere.
+// So far it switches pages, reads a chosen reviews file in the browser and prints the report.
+// Nothing is sent anywhere.
 
 // Switching pages: clicking an element with data-go="name" shows the section with id="page-name".
 document.addEventListener("click", (event) => {
@@ -10,6 +11,26 @@ document.addEventListener("click", (event) => {
     page.hidden = page.id !== `page-${trigger.dataset.go}`;
   });
   window.scrollTo(0, 0);
+});
+
+// Report: the "Download PDF report" buttons open the browser's print window, which can save a PDF.
+// What gets printed is set in style.css.
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-print]")) window.print();
+});
+
+// Closed lists are opened while printing, so the report leaves nothing out, and closed again afterwards.
+window.addEventListener("beforeprint", () => {
+  document.querySelectorAll("details:not([open])").forEach((list) => {
+    list.open = true;
+    list.dataset.openedForPrint = "";
+  });
+});
+window.addEventListener("afterprint", () => {
+  document.querySelectorAll("details[data-opened-for-print]").forEach((list) => {
+    list.open = false;
+    delete list.dataset.openedForPrint;
+  });
 });
 
 // Upload box: drop a file on it, or click it to browse. Any file type is accepted.
