@@ -26,20 +26,21 @@
           <section class="card upload">
             <p class="step">STEP 1</p>
             <h2>Upload reviews</h2>
-            <div class="dropzone">
+            <label class="dropzone" id="dropzone">
               <span class="dropzone-icon" aria-hidden="true">⇪</span>
               <strong>Drop your Google reviews file</strong>
               <span class="dropzone-note">or click to browse</span>
-            </div>
+              <input type="file" class="visually-hidden" id="file-input">
+            </label>
             <p class="hint">reviews.json from Google Takeout</p>
-            <div class="file">
+            <div class="file" id="file-box" hidden>
               <div class="file-row">
-                <span>📄 reviews.json</span>
-                <strong>Ready</strong>
+                <span>📄 <span id="file-name"></span></span>
+                <strong id="file-status" role="status"></strong>
               </div>
               <small>[N] reviews ready · [N] skipped (no text)</small>
             </div>
-            <button type="button" class="button button-teal">Analyse reviews</button>
+            <button type="button" class="button button-teal" id="analyse" disabled>Analyse reviews</button>
           </section>
 
           <section class="card findings">
