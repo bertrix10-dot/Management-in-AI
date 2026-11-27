@@ -16,68 +16,268 @@
   </header>
 
   <main>
-    <h1>Turn customer reviews into strategic actions</h1>
-    <p class="intro">Upload your reviews, see what matters most, and get actions you can act on.</p>
+    <!-- Home -->
+    <section class="page" id="page-home">
+      <div class="wrap">
+        <h1>Turn customer reviews into strategic actions</h1>
+        <p class="intro">Upload your reviews, see what matters most, and get actions you can act on.</p>
 
-    <div class="steps">
-      <section class="card upload">
-        <p class="step">STEP 1</p>
-        <h2>Upload reviews</h2>
-        <div class="dropzone">
-          <span class="dropzone-icon" aria-hidden="true">⇪</span>
-          <strong>Drop your Google reviews file</strong>
-          <span class="dropzone-note">or click to browse</span>
+        <div class="steps">
+          <section class="card upload">
+            <p class="step">STEP 1</p>
+            <h2>Upload reviews</h2>
+            <div class="dropzone">
+              <span class="dropzone-icon" aria-hidden="true">⇪</span>
+              <strong>Drop your Google reviews file</strong>
+              <span class="dropzone-note">or click to browse</span>
+            </div>
+            <p class="hint">reviews.json from Google Takeout</p>
+            <div class="file">
+              <div class="file-row">
+                <span>📄 reviews.json</span>
+                <strong>Ready</strong>
+              </div>
+              <small>[N] reviews ready · [N] skipped (no text)</small>
+            </div>
+            <button type="button" class="button button-teal">Analyse reviews</button>
+          </section>
+
+          <section class="card findings">
+            <p class="step">STEP 2</p>
+            <h2>Key reviews identified</h2>
+            <ul>
+              <li><span>Problem 1 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
+              <li><span>Problem 2 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
+              <li><span>Strength 1 · [Short label]</span> <span class="badge badge-strength">[N]</span></li>
+            </ul>
+            <p class="warning">⚠ [N] items need checking</p>
+            <button type="button" class="button button-white" data-go="reviews">View key reviews</button>
+          </section>
+
+          <section class="card actions">
+            <p class="step">STEP 3</p>
+            <h2>Strategic actions</h2>
+            <ul>
+              <li>
+                <p><strong class="priority">Priority 1</strong> · Action 1</p>
+                <small>Fixes problem 1 · [Short label]</small>
+              </li>
+              <li>
+                <p><strong class="priority">Priority 2</strong> · Action 2</p>
+                <small>Fixes problem 2 · [Short label]</small>
+              </li>
+              <li>
+                <p><strong class="strength">Strength</strong> · Action 3</p>
+                <small>Builds on strength 1 · [Short label]</small>
+              </li>
+            </ul>
+            <button type="button" class="button button-navy" data-go="actions">See all actions</button>
+          </section>
         </div>
-        <p class="hint">reviews.json from Google Takeout</p>
-        <div class="file">
-          <div class="file-row">
-            <span>📄 reviews.json</span>
-            <strong>Ready</strong>
+
+        <section class="download">
+          <div>
+            <h2>Download for business owners</h2>
+            <p>Save the key reviews and actions as a report.</p>
           </div>
-          <small>[N] reviews ready · [N] skipped (no text)</small>
-        </div>
-        <button type="button" class="button button-teal">Analyse reviews</button>
-      </section>
-
-      <section class="card findings">
-        <p class="step">STEP 2</p>
-        <h2>Key reviews identified</h2>
-        <ul>
-          <li><span>Problem 1 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
-          <li><span>Problem 2 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
-          <li><span>Strength 1 · [Short label]</span> <span class="badge badge-strength">[N]</span></li>
-        </ul>
-        <p class="warning">⚠ [N] items need checking</p>
-        <button type="button" class="button button-white">View key reviews</button>
-      </section>
-
-      <section class="card actions">
-        <p class="step">STEP 3</p>
-        <h2>Strategic actions</h2>
-        <ul>
-          <li>
-            <p><strong class="priority">Priority 1</strong> · Action 1</p>
-            <small>Fixes problem 1 · [Short label]</small>
-          </li>
-          <li>
-            <p><strong class="priority">Priority 2</strong> · Action 2</p>
-            <small>Fixes problem 2 · [Short label]</small>
-          </li>
-          <li>
-            <p><strong class="strength">Strength</strong> · Action 3</p>
-            <small>Builds on strength 1 · [Short label]</small>
-          </li>
-        </ul>
-        <button type="button" class="button button-navy">See all actions</button>
-      </section>
-    </div>
-
-    <section class="download">
-      <div>
-        <h2>Download for business owners</h2>
-        <p>Save the key reviews and actions as a report.</p>
+          <button type="button" class="button button-navy">Download PDF report</button>
+        </section>
       </div>
-      <button type="button" class="button button-navy">Download PDF report</button>
+    </section>
+
+    <!-- Key reviews -->
+    <section class="page" id="page-reviews" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <div class="crumbs-inner">
+          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <span class="crumb-divider" aria-hidden="true">/</span>
+          <span class="crumb-current" aria-current="page">Key reviews</span>
+        </div>
+      </nav>
+
+      <div class="wrap wrap-narrow">
+        <h1 class="title title-navy">Key reviews identified</h1>
+        <p class="lead">The problems and strengths that come up most, each with a checked quote from a review.</p>
+        <p class="legend">
+          <span class="key key-problem">Problem</span>
+          <span class="key key-strength">Strength</span>
+        </p>
+
+        <article class="panel finding">
+          <div class="finding-head">
+            <h2>Problem 1 · [Short label]</h2>
+            <span class="badge badge-problem">[N] reviews</span>
+          </div>
+          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-problem">checked quote</mark> highlighted.</p>
+        </article>
+        <article class="panel finding">
+          <div class="finding-head">
+            <h2>Problem 2 · [Short label]</h2>
+            <span class="badge badge-problem">[N] reviews</span>
+          </div>
+          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-problem">checked quote</mark> highlighted.</p>
+        </article>
+        <article class="panel finding">
+          <div class="finding-head">
+            <h2>Strength 1 · [Short label]</h2>
+            <span class="badge badge-strength">[N] reviews</span>
+          </div>
+          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-strength">checked quote</mark> highlighted.</p>
+        </article>
+
+        <details class="smaller">
+          <summary>
+            <span>+ [N] smaller topics (too few reviews for the main list)</span>
+            <span class="when-closed">Show ▾</span>
+            <span class="when-open">Hide ▴</span>
+          </summary>
+          <ul>
+            <li>
+              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
+              <span>[N] reviews</span>
+            </li>
+            <li>
+              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
+              <span>[N] reviews</span>
+            </li>
+          </ul>
+        </details>
+
+        <h2 class="section-title">Insights</h2>
+        <p class="section-note">Figures and charts from your reviews.</p>
+
+        <div class="stats">
+          <div class="panel stat">
+            <p class="stat-value">[N]</p>
+            <p class="stat-label">Reviews analysed</p>
+          </div>
+          <div class="panel stat">
+            <p class="stat-value">[N]%</p>
+            <p class="stat-label">of reviews mention Problem 1</p>
+          </div>
+          <div class="panel stat">
+            <p class="stat-value">[X.X] ★</p>
+            <p class="stat-label">Average rating</p>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="panel chart">
+            <h3>Reviews per problem</h3>
+            <ul class="bars">
+              <li><span class="bar-label">Problem 1</span><span class="bar-track"><span class="bar bar-1"></span><strong>[N]</strong></span></li>
+              <li><span class="bar-label">Problem 2</span><span class="bar-track"><span class="bar bar-2"></span><strong>[N]</strong></span></li>
+              <li><span class="bar-label">Problem 3</span><span class="bar-track"><span class="bar bar-3"></span><strong>[N]</strong></span></li>
+              <li><span class="bar-label">Problem 4</span><span class="bar-track"><span class="bar bar-4"></span><strong>[N]</strong></span></li>
+            </ul>
+          </div>
+          <div class="panel chart">
+            <h3>Problem 1 over time (reviews per month)</h3>
+            <!-- Placeholder shape only; the points are not data. -->
+            <svg class="line-chart" viewBox="0 0 367 150" role="img" aria-label="Placeholder line chart of Problem 1 reviews per month">
+              <g class="grid">
+                <line x1="33" y1="15" x2="365" y2="15"/>
+                <line x1="33" y1="50" x2="365" y2="50"/>
+                <line x1="33" y1="85" x2="365" y2="85"/>
+                <line class="baseline" x1="33" y1="120" x2="365" y2="120"/>
+              </g>
+              <polyline points="42,79 104,71 167,75 230,55 293,47 356,32"/>
+              <g class="dots">
+                <circle cx="42" cy="79" r="3"/>
+                <circle cx="104" cy="71" r="3"/>
+                <circle cx="167" cy="75" r="3"/>
+                <circle cx="230" cy="55" r="3"/>
+                <circle cx="293" cy="47" r="3"/>
+                <circle cx="356" cy="32" r="3"/>
+              </g>
+              <g class="axis">
+                <text x="0" y="19">[N]</text>
+                <text x="0" y="124">0</text>
+              </g>
+              <g class="axis months">
+                <text x="42" y="141">M1</text>
+                <text x="104" y="141">M2</text>
+                <text x="167" y="141">M3</text>
+                <text x="230" y="141">M4</text>
+                <text x="293" y="141">M5</text>
+                <text x="356" y="141">M6</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Problems by star rating</th><th scope="col">1★</th><th scope="col">2★</th><th scope="col">3★</th><th scope="col">4★</th><th scope="col">5★</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Problem 1 · [Short label]</th><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td></tr>
+              <tr><th scope="row">Problem 2 · [Short label]</th><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <section class="checking">
+          <h2>⚠ Needs checking</h2>
+          <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
+          <ul>
+            <li><span>Review [id] · placeholder finding</span> <strong>Quote not found in review</strong></li>
+            <li><span>Review [id] · placeholder finding</span> <strong>AI voters did not agree</strong></li>
+            <li><span>Action · placeholder title</span> <strong>Evidence check failed</strong></li>
+          </ul>
+        </section>
+
+        <div class="page-buttons">
+          <button type="button" class="button button-outline" data-go="home">← Back to home</button>
+          <button type="button" class="button button-teal" data-go="actions">See strategic actions →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Strategic actions -->
+    <section class="page" id="page-actions" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <div class="crumbs-inner">
+          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <span class="crumb-divider" aria-hidden="true">/</span>
+          <span class="crumb-current" aria-current="page">Strategic actions</span>
+        </div>
+      </nav>
+
+      <div class="wrap wrap-narrow">
+        <h1 class="title title-teal">Strategic actions</h1>
+        <p class="lead">Suggested actions, in priority order. Each one names the problem it fixes or the strength it builds on, and shows a checked quote.</p>
+
+        <article class="panel action-card">
+          <span class="badge badge-problem">Priority 1</span>
+          <h2>Action 1 · Placeholder action title</h2>
+          <p>Placeholder text explaining the action.</p>
+          <blockquote><span class="ref">Review [id]</span> “[Checked quote from the review]”</blockquote>
+          <p class="link-note">Fixes problem 1 · [Short label]</p>
+        </article>
+        <article class="panel action-card">
+          <span class="badge badge-problem">Priority 2</span>
+          <h2>Action 2 · Placeholder action title</h2>
+          <p>Placeholder text explaining the action.</p>
+          <blockquote><span class="ref">Review [id]</span> “[Checked quote from the review]”</blockquote>
+          <p class="link-note">Fixes problem 2 · [Short label]</p>
+        </article>
+        <article class="panel action-card">
+          <span class="badge badge-strength">Build on strength</span>
+          <h2>Action 3 · Placeholder action title</h2>
+          <p>Placeholder text explaining the action.</p>
+          <blockquote><span class="ref">Review [id]</span> “[Checked quote from the review]”</blockquote>
+          <p class="link-note">Builds on strength 1 · [Short label]</p>
+        </article>
+
+        <p class="warning actions-warning">⚠ [N] actions could not be backed by checked quotes. They are listed under "Needs checking" on the Key reviews page.</p>
+
+        <div class="page-buttons">
+          <button type="button" class="button button-outline" data-go="home">← Back to home</button>
+          <button type="button" class="button button-navy">⤓ Download PDF report</button>
+        </div>
+      </div>
     </section>
   </main>
   <script src="app.js"></script>
