@@ -4,14 +4,81 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Customer Review Analyzer</title>
+  <title>ReviewLens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <header class="topbar">
+    <img class="logo" src="assets/logo_header.jpg" alt="ReviewLens. Customer voices. Clear priorities.">
+  </header>
+
   <main>
-    <h1>Customer Review Analyzer</h1>
-    <p>Finds recurring problems and strengths in your customer reviews and suggests improvements. Every finding links to the reviews behind it.</p>
-    <p class="status">Skeleton running. No features yet.</p>
+    <h1>Turn customer reviews into strategic actions</h1>
+    <p class="intro">Upload your reviews, see what matters most, and get actions you can act on.</p>
+
+    <div class="steps">
+      <section class="card upload">
+        <p class="step">STEP 1</p>
+        <h2>Upload reviews</h2>
+        <div class="dropzone">
+          <span class="dropzone-icon" aria-hidden="true">⇪</span>
+          <strong>Drop your Google reviews file</strong>
+          <span class="dropzone-note">or click to browse</span>
+        </div>
+        <p class="hint">reviews.json from Google Takeout</p>
+        <div class="file">
+          <div class="file-row">
+            <span>📄 reviews.json</span>
+            <strong>Ready</strong>
+          </div>
+          <small>[N] reviews ready · [N] skipped (no text)</small>
+        </div>
+        <button type="button" class="button button-teal">Analyse reviews</button>
+      </section>
+
+      <section class="card findings">
+        <p class="step">STEP 2</p>
+        <h2>Key reviews identified</h2>
+        <ul>
+          <li><span>Problem 1 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
+          <li><span>Problem 2 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
+          <li><span>Strength 1 · [Short label]</span> <span class="badge badge-strength">[N]</span></li>
+        </ul>
+        <p class="warning">⚠ [N] items need checking</p>
+        <button type="button" class="button button-white">View key reviews</button>
+      </section>
+
+      <section class="card actions">
+        <p class="step">STEP 3</p>
+        <h2>Strategic actions</h2>
+        <ul>
+          <li>
+            <p><strong class="priority">Priority 1</strong> · Action 1</p>
+            <small>Fixes problem 1 · [Short label]</small>
+          </li>
+          <li>
+            <p><strong class="priority">Priority 2</strong> · Action 2</p>
+            <small>Fixes problem 2 · [Short label]</small>
+          </li>
+          <li>
+            <p><strong class="strength">Strength</strong> · Action 3</p>
+            <small>Builds on strength 1 · [Short label]</small>
+          </li>
+        </ul>
+        <button type="button" class="button button-navy">See all actions</button>
+      </section>
+    </div>
+
+    <section class="download">
+      <div>
+        <h2>Download for business owners</h2>
+        <p>Save the key reviews and actions as a report.</p>
+      </div>
+      <button type="button" class="button button-navy">Download PDF report</button>
+    </section>
   </main>
   <script src="app.js"></script>
 </body>
