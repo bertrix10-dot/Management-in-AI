@@ -1,4 +1,5 @@
-Review files to analyse go here, one review per row (e.g. a CSV file with a header row).
+Review files to analyse go here, one review per row (e.g. a CSV file with a header row), one file per business,
+e.g. `JACKETOWN_all_reviews_UNTAGGED.csv`. Columns may be separated by `,` or `;` (Excel with European settings uses `;`).
 
 | Column    | In the review form   | Rules |
 |-----------|----------------------|-------|

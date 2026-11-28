@@ -5,7 +5,7 @@ import openai
 import pytest
 
 from backend import llm
-from backend.llm import LLMError, ask_json, list_models
+from backend.llm import LLMError, ask_json, list_models, run_agent
 
 SCHEMA = {"type": "object", "properties": {"kind": {"type": "string"}}, "required": ["kind"], "additionalProperties": False}
 
@@ -130,3 +130,108 @@ def test_list_models_missing_api_key_is_explained(monkeypatch):
 
     with pytest.raises(LLMError, match="OPENAI_API_KEY"):
         list_models()
+
+
+# --- run_agent: the model calls tools until it gives its final answer ------------------------------
+
+
+def tool_call(name, arguments, call_id):
+    return SimpleNamespace(type="function_call", name=name, arguments=arguments, call_id=call_id)
+
+
+class FakeAgentModel:
+    """One prepared list of output items per turn; records a copy of every request."""
+
+    def __init__(self, *turns):
+        self.responses = self
+        self.calls = []
+        self._turns = list(turns)
+
+    def create(self, **kwargs):
+        self.calls.append({**kwargs, "input": list(kwargs["input"])})
+        return SimpleNamespace(output=self._turns.pop(0))
+
+
+TOOLS = [{"name": "lookup", "description": "Looks something up.", "parameters": SCHEMA}]
+
+
+def test_agent_answers_straight_away():
+    model = FakeAgentModel([message(text('{"kind": "problem"}'))])
+    conversation = [{"role": "user", "content": "Report."}]
+
+    answer, used = run_agent("Write.", conversation, TOOLS, SCHEMA, lambda name, args: "x", tool_budget=5, model="m", client=model)
+
+    assert (answer, used) == ({"kind": "problem"}, 0)
+    [call] = model.calls
+    assert call["tools"] == [{"type": "function", "strict": True, **TOOLS[0]}]
+    assert call["tool_choice"] == "auto"
+    assert call["store"] is False
+    assert call["include"] == ["reasoning.encrypted_content"], "needed to continue a conversation that is not stored"
+    assert call["text"]["format"]["strict"] is True
+
+
+def test_agent_tool_call_is_handled_and_its_result_sent_back():
+    model = FakeAgentModel([tool_call("lookup", '{"kind": "late"}', "c1")], [message(text('{"kind": "problem"}'))])
+    seen = []
+
+    def handle(name, args):
+        seen.append((name, args))
+        return '{"result_id": "t1"}'
+
+    answer, used = run_agent("Write.", [{"role": "user", "content": "Report."}], TOOLS, SCHEMA, handle, tool_budget=5, model="m", client=model)
+
+    assert answer == {"kind": "problem"} and used == 1
+    assert seen == [("lookup", {"kind": "late"})]
+    assert {"type": "function_call_output", "call_id": "c1", "output": '{"result_id": "t1"}'} in model.calls[1]["input"]
+
+
+def test_agent_must_answer_once_the_budget_is_used():
+    model = FakeAgentModel(
+        [tool_call("lookup", '{"kind": "a"}', "c1"), tool_call("lookup", '{"kind": "b"}', "c2")],
+        [message(text('{"kind": "problem"}'))],
+    )
+    handled = []
+
+    answer, used = run_agent(
+        "Write.", [], TOOLS, SCHEMA, lambda name, args: handled.append(args) or "ok", tool_budget=1, model="m", client=model
+    )
+
+    assert used == 1 and handled == [{"kind": "a"}]
+    second_turn = model.calls[1]
+    assert second_turn["tool_choice"] == "none"
+    assert any(item.get("call_id") == "c2" and "budget" in item["output"] for item in second_turn["input"] if isinstance(item, dict))
+
+
+def test_agent_tool_call_with_broken_arguments_gets_an_error_back():
+    model = FakeAgentModel([tool_call("lookup", "{not json", "c1")], [message(text('{"kind": "problem"}'))])
+    handled = []
+
+    run_agent("Write.", [], TOOLS, SCHEMA, lambda name, args: handled.append(args) or "ok", tool_budget=5, model="m", client=model)
+
+    assert handled == []
+    assert any(item.get("call_id") == "c1" and "not valid JSON" in item["output"] for item in model.calls[1]["input"] if isinstance(item, dict))
+
+
+def test_agent_that_keeps_calling_tools_is_stopped():
+    model = FakeAgentModel(*[[tool_call("lookup", "{}", f"c{i}")] for i in range(10)])
+
+    with pytest.raises(LLMError, match="kept calling tools"):
+        run_agent("Write.", [], TOOLS, SCHEMA, lambda name, args: "ok", tool_budget=1, model="m", client=model)
+
+
+# --- usage: calls and tokens per model, for cost estimates ----------------------------------------
+
+
+def test_usage_is_counted_per_model():
+    llm.reset_usage()
+    client = FakeClient(output=[message(text('{"kind": "problem"}'))])
+    client.create = lambda **kwargs: SimpleNamespace(
+        output=[message(text('{"kind": "problem"}'))], usage=SimpleNamespace(input_tokens=120, output_tokens=30)
+    )
+
+    ask_json("i", "p", SCHEMA, model="small-one", client=client)
+    ask_json("i", "p", SCHEMA, model="small-one", client=client)
+
+    assert llm.USAGE["small-one"] == {"calls": 2, "input_tokens": 240, "output_tokens": 60}
+    llm.reset_usage()
+    assert llm.USAGE == {}

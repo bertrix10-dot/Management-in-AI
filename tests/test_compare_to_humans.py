@@ -3,7 +3,8 @@ import pytest
 
 from backend.stats import ThemeStats
 from backend.themes import Theme
-from eval.compare_to_humans import HumanTheme, load_human_themes, score
+from eval.compare_to_humans import HumanTheme, evaluate, load_human_themes, restrict, score
+from tests.fakes import REVIEWS_CSV, PipelineModel
 
 
 def human(name, *review_ids, kind="problem"):
@@ -78,3 +79,47 @@ def test_bad_label_row_is_rejected_with_its_line_number(tmp_path, row, problem):
 
     with pytest.raises(ValueError, match=rf"line 2: .*{problem}"):
         load_human_themes(path)
+
+
+def test_loads_semicolon_themes_file(tmp_path):
+    # Columns separated by ";", so the review ids inside the quoted column are separated by ";" too.
+    path = tmp_path / "JACKETOWN_themes_VIEW.csv"
+    path.write_text('theme;type;review_ids \nBad fit;problem;"R1;R4"\n', encoding="utf-8-sig")
+
+    assert load_human_themes(path) == [human("Bad fit", "R1", "R4")]
+
+
+# --- running the eval on a review file (with a fake model) ----------------------------------------
+
+
+def test_restrict_keeps_only_sampled_reviews_and_drops_empty_themes():
+    themes = [human("Late", "R1", "R2", "R9"), human("Rude", "R8")]
+
+    assert restrict(themes, {"R1", "R2", "R3"}) == [human("Late", "R1", "R2")]
+
+
+def test_evaluate_runs_the_pipeline_and_scores_recall(tmp_path):
+    reviews = tmp_path / "SHOP_all_reviews_UNTAGGED.csv"
+    reviews.write_text(REVIEWS_CSV, encoding="utf-8")
+    labels = tmp_path / "SHOP_themes_VIEW.csv"
+    labels.write_text("theme;type;review_ids\nLate delivery;problem;\"R1;R2\"\nFriendly staff;strength;R1\n", encoding="utf-8")
+
+    result, analysis = evaluate(reviews, labels, client=PipelineModel())
+
+    assert [h.name for h in result.found] == ["Late delivery"]  # the tool's "Delivery" theme cites R1 and R2
+    assert [h.name for h in result.missed] == ["Friendly staff"]
+    assert result.recall == 0.5
+    assert len(analysis.reviews_by_id) == 2
+
+
+def test_evaluate_on_a_repeatable_sample(tmp_path):
+    reviews = tmp_path / "SHOP_all_reviews_UNTAGGED.csv"
+    reviews.write_text(REVIEWS_CSV, encoding="utf-8")
+    labels = tmp_path / "SHOP_themes_VIEW.csv"
+    labels.write_text("theme;type;review_ids\nLate delivery;problem;\"R1;R2\"\n", encoding="utf-8")
+
+    first = evaluate(reviews, labels, sample=1, client=PipelineModel())[1]
+    second = evaluate(reviews, labels, sample=1, client=PipelineModel())[1]
+
+    assert len(first.reviews_by_id) == 1
+    assert first.reviews_by_id.keys() == second.reviews_by_id.keys(), "same sample every run"

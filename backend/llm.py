@@ -2,18 +2,28 @@
 # Every other module goes through ask_json(). Tests pass a fake client, so they never call the real model.
 import json
 import os
+from collections import Counter, defaultdict
+from collections.abc import Callable
 from typing import Any
 
 import openai
 
 # Which models to use (NOTES.md). Dated names on purpose: a plain name like "gpt-5.4-mini" can be moved by
 # OpenAI to a newer version, which would change results between eval runs. Upgrade by editing these lines.
-SMALL_MODEL: str | None = "gpt-5.4-mini-2026-03-17"  # extraction, voting, grouping: many calls, cheap and fast
-LARGE_MODEL: str | None = "gpt-5.5-2026-04-23"  # report agent: one run per report, so it can be stronger
+SMALL_MODEL: str | None = "gpt-5.4-mini-2026-03-17"  # extraction, voting: many calls, cheap and fast
+LARGE_MODEL: str | None = "gpt-5.5-2026-04-23"  # grouping, report agent: few calls per report, so it can be stronger
 
 
 class LLMError(Exception):
     """The model could not give a usable answer. Messages never include the API key."""
+
+
+# Calls and tokens per model since the last reset_usage(), as reported by OpenAI: for cost estimates.
+USAGE: defaultdict[str, Counter] = defaultdict(Counter)
+
+
+def reset_usage() -> None:
+    USAGE.clear()
 
 
 def _default_client() -> Any:
@@ -54,23 +64,100 @@ def ask_json(
     if not model:
         raise LLMError("no model chosen yet: set SMALL_MODEL and LARGE_MODEL in backend/llm.py")
     client = client or _default_client()
+    response = _create(client, model=model, instructions=instructions, input=prompt, text=_json_format(name, schema))
+    return _answer(response.output)
 
-    try:
-        response = client.responses.create(
+
+def run_agent(
+    instructions: str,
+    conversation: list[Any],
+    tools: list[dict[str, Any]],
+    schema: dict[str, Any],
+    handle_tool: Callable[[str, dict[str, Any]], str],
+    *,
+    tool_budget: int,
+    name: str = "report",
+    model: str | None = None,
+    client: Any = None,
+) -> tuple[dict[str, Any], int]:
+    """Let the model call tools until it gives its final answer, a dict that follows `schema`.
+
+    conversation: the input items so far; this function adds every turn to it, so the caller can add feedback
+    and call again to continue the same conversation. tools: [{"name", "description", "parameters"}], with
+    strict JSON schemas. handle_tool(name, args) runs one tool and returns its result as text.
+    tool_budget: at most this many tool calls; then the model must answer. Returns (answer, tool calls made).
+    model: defaults to LARGE_MODEL.
+    """
+    model = model or LARGE_MODEL
+    if not model:
+        raise LLMError("no model chosen yet: set SMALL_MODEL and LARGE_MODEL in backend/llm.py")
+    client = client or _default_client()
+    used = 0
+    for _ in range(tool_budget + MAX_EXTRA_TURNS):
+        response = _create(
+            client,
             model=model,
             instructions=instructions,
-            input=prompt,
-            text={"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}},
-            store=False,  # reviews are customer data: ask OpenAI not to keep the response
+            input=conversation,
+            tools=[{"type": "function", "strict": True, **tool} for tool in tools],
+            tool_choice="none" if used >= tool_budget else "auto",
+            text=_json_format(name, schema),
+            # Nothing is stored at OpenAI, so the model's reasoning is sent back (encrypted) on the next turn.
+            include=["reasoning.encrypted_content"],
         )
+        conversation.extend(_as_input(item) for item in response.output)
+        calls = [item for item in response.output if getattr(item, "type", None) == "function_call"]
+        if not calls:
+            return _answer(response.output), used
+        for call in calls:
+            if used >= tool_budget:
+                output = json.dumps({"error": "tool budget used up: write your final answer now"})
+            else:
+                used += 1
+                try:
+                    args = json.loads(call.arguments)
+                except json.JSONDecodeError:
+                    output = json.dumps({"error": "the arguments are not valid JSON"})
+                else:
+                    output = handle_tool(call.name, args)
+            conversation.append({"type": "function_call_output", "call_id": call.call_id, "output": output})
+    raise LLMError("the model kept calling tools instead of answering")
+
+
+MAX_EXTRA_TURNS = 3  # turns allowed beyond the tool budget before giving up on a model that never answers
+
+
+def _json_format(name: str, schema: dict[str, Any]) -> dict[str, Any]:
+    return {"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}}
+
+
+def _create(client: Any, **request: Any) -> Any:
+    try:
+        # store=False: reviews are customer data, so ask OpenAI not to keep them.
+        response = client.responses.create(**request, store=False)
     except openai.AuthenticationError:
         # OpenAI's own message shows part of the key, so it is replaced, not passed on.
         raise LLMError("the API key was rejected: check OPENAI_API_KEY in the .env file") from None
     except openai.OpenAIError as error:
         raise LLMError(f"model call failed ({type(error).__name__})") from None
+    usage = USAGE[request["model"]]
+    usage["calls"] += 1
+    reported = getattr(response, "usage", None)
+    if reported is not None:
+        usage["input_tokens"] += getattr(reported, "input_tokens", 0) or 0
+        usage["output_tokens"] += getattr(reported, "output_tokens", 0) or 0
+    return response
 
+
+def _as_input(item: Any) -> Any:
+    """An output item in the form the next request takes as input."""
+    return item.model_dump(exclude_none=True) if hasattr(item, "model_dump") else item
+
+
+def _answer(output: list[Any]) -> dict[str, Any]:
+    """The final answer in a response's output: its text parts joined and read as a JSON object."""
     parts = []
-    for item in response.output:
+    for item in output:
         if getattr(item, "type", None) != "message":
             continue
         for content in item.content:

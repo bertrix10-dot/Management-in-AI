@@ -94,3 +94,27 @@ def test_missing_column_is_rejected(tmp_path):
 
     with pytest.raises(ValueError, match="missing column.*rating"):
         load_reviews(path)
+
+
+def test_reads_semicolon_files_from_european_excel(tmp_path):
+    # Excel with Spanish or other European settings separates columns with ";". A ";" inside a quoted
+    # comment is part of the text.
+    path = write_csv(
+        tmp_path,
+        'R001;Jacket;Ana;2026-03-14;2;"Late; and the box was crushed."\n',
+        header="id;product;buyer;date;rating;comment\n",
+        encoding="utf-8-sig",
+    )
+
+    [review] = load_reviews(path)
+
+    assert (review.id, review.rating) == ("R001", 2)
+    assert review.comment == "Late; and the box was crushed."
+
+
+def test_stray_spaces_in_column_names_are_ignored(tmp_path):
+    path = write_csv(tmp_path, "R001;Jacket;Ana;2026-03-14;2;ok\n", header="id;product;buyer;date;rating;comment \n")
+
+    [review] = load_reviews(path)
+
+    assert review.comment == "ok"

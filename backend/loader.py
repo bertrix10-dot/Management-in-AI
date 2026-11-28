@@ -18,6 +18,17 @@ class Review:
     comment: str  # "" when the buyer left only a rating
 
 
+def open_csv(file) -> csv.DictReader:
+    """A CSV reader for files with "," or ";" between columns (Excel uses ";" with Spanish and other European
+    settings), detected from the header line. Stray spaces around column names are ignored."""
+    header = file.readline()
+    file.seek(0)
+    reader = csv.DictReader(file, delimiter=";" if header.count(";") > header.count(",") else ",")
+    if reader.fieldnames:
+        reader.fieldnames = [name.strip() for name in reader.fieldnames]
+    return reader
+
+
 def load_reviews(path: str | Path) -> list[Review]:
     """Read one review CSV. Raises ValueError naming the line of the first bad row."""
     buyer_keys: dict[str, str] = {}
@@ -26,7 +37,7 @@ def load_reviews(path: str | Path) -> list[Review]:
 
     # utf-8-sig also reads files saved by Excel, which start with a hidden marker.
     with open(path, newline="", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
+        reader = open_csv(file)
         missing = [column for column in COLUMNS if column not in (reader.fieldnames or [])]
         if missing:
             raise ValueError(f"missing column(s): {', '.join(missing)}")

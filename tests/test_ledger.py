@@ -5,7 +5,7 @@ import pytest
 
 from backend import ledger
 from backend.extract import Observation
-from backend.ledger import Context, build_ledger, check_blocks, render_block
+from backend.ledger import Context, build_ledger, check_blocks, format_value, render_block
 from backend.loader import Review
 from backend.themes import Theme
 
@@ -40,14 +40,21 @@ CTX = Context(themes=THEMES, reviews_by_id=REVIEWS, flagged=[NEVER_MATCHED])
 LATE_SHARE = {"tool": "theme_summary", "args": {"theme": "Late delivery"}, "column": "share"}
 
 
+def on_a_page(block):
+    """Blocks the agent places must say which page they go on; tests that are not about pages use "issues"."""
+    if isinstance(block, dict) and block.get("type") not in ("action", "connection"):
+        return {"page": "issues", **block}
+    return block
+
+
 def render(block, ctx=CTX):
-    rendered, errors = render_block(block, ctx)
+    rendered, errors = render_block(on_a_page(block), ctx)
     assert errors == [], errors
     return rendered
 
 
 def errors_of(block, ctx=CTX):
-    rendered, errors = render_block(block, ctx)
+    rendered, errors = render_block(on_a_page(block), ctx)
     assert rendered is None
     return " | ".join(errors)
 
@@ -74,6 +81,9 @@ def test_placeholder_is_filled_from_any_tool_result():
         "type": "text",
         "text": "50% of late-delivery reviews also mention a damaged box.",
         "review_ids": ["R1"],
+        # What each number covers, worked out by code from its source: shown to the manager next to the text.
+        "numbers": [{"value": "50%", "covers": "theme = Late delivery; theme = Damaged box"}],
+        "page": "issues",
     }
 
 
@@ -156,6 +166,7 @@ def test_table_runs_the_tool_and_formats_cells():
         "columns": ["theme", "kind", "review_count", "share", "average_rating"],
         "rows": [["Price", "problem", "3", "60%", "1.7"]],
         "total_rows": 1,
+        "page": "issues",
     }
 
 
@@ -262,8 +273,14 @@ def test_unknown_block_type():
 # --- whole ledger -----------------------------------------------------------------------------
 
 
+TWO_BLOCKS = [
+    {"type": "heading", "text": "Delivery", "page": "issues"},
+    {"type": "text", "text": "About 40% of reviews.", "review_ids": ["R1"], "page": "issues"},
+]
+
+
 def test_check_blocks_lists_errors_by_block_number():
-    blocks = [{"type": "heading", "text": "Delivery"}, {"type": "text", "text": "About 40% of reviews.", "review_ids": ["R1"]}]
+    blocks = TWO_BLOCKS
 
     errors = check_blocks(blocks, CTX)
 
@@ -272,12 +289,11 @@ def test_check_blocks_lists_errors_by_block_number():
 
 
 def test_build_ledger_always_adds_ranking_and_flagged_items():
-    blocks = [{"type": "heading", "text": "Delivery"}, {"type": "text", "text": "About 40% of reviews.", "review_ids": ["R1"]}]
+    page = build_ledger(TWO_BLOCKS, CTX)
 
-    page = build_ledger(blocks, CTX)
-
-    assert page["report"][0] == {"type": "heading", "text": "Delivery"}
+    assert page["report"][0] == {"type": "heading", "text": "Delivery", "page": "issues"}
     assert page["report"][1]["type"] == "flagged_block"
+    assert page["report"][1]["page"] == "issues", "a flagged block stays on its page"
     assert "number typed directly" in page["report"][1]["errors"][0]
 
     problems = page["ranking"]["problems"]
@@ -287,3 +303,114 @@ def test_build_ledger_always_adds_ranking_and_flagged_items():
     assert page["ranking"]["strengths"][0]["resolved_by_vote"] == 1
 
     assert [item["quote"] for item in page["flagged"]] == ["lost it", "made-up quote"]
+    assert [item["page"] for item in page["flagged"]] == ["issues", "issues"], "flagged problems go on the issues page"
+
+
+# --- pages: the agent says where each block goes; code checks it ---------------------------------------
+
+
+@pytest.mark.parametrize("page", ["issues", "strengths", "patterns"])
+def test_block_goes_on_the_page_the_agent_chose(page):
+    rendered, errors = render_block({"type": "heading", "text": "Delivery", "page": page}, CTX)
+
+    assert errors == [] and rendered["page"] == page
+
+
+@pytest.mark.parametrize("page", [None, "home", "actions"])
+def test_block_needs_a_valid_page(page):
+    rendered, errors = render_block({"type": "heading", "text": "Delivery", "page": page}, CTX)
+
+    assert rendered is None and "page" in errors[0]
+
+
+def test_action_and_connection_blocks_have_fixed_pages():
+    action = {"type": "action", "text": "Switch courier.", "themes": ["Late delivery"], "review_ids": ["R1"]}
+    connection = {"type": "connection", "themes": ["Late delivery", "Damaged box"], "text": "Linked."}
+
+    assert render_block(action, CTX)[0]["page"] == "actions"
+    assert render_block(connection, CTX)[0]["page"] == "patterns"
+    assert "actions page" in " ".join(render_block({**action, "page": "issues"}, CTX)[1])
+
+
+def test_flagged_strength_goes_on_the_strengths_page():
+    ctx = Context(themes=THEMES, reviews_by_id=REVIEWS, flagged=[Observation("R3", "strength", "t", "nice", "flagged")])
+
+    assert build_ledger([], ctx)["flagged"][-1]["page"] == "strengths"
+
+
+# --- result references: a block cites a tool result the agent got in this run ------------------
+
+
+def test_source_can_cite_a_tool_result_from_this_run():
+    ctx = Context(themes=THEMES, reviews_by_id=REVIEWS, calls={"t1": {"tool": "theme_summary", "args": {"theme": "Late delivery"}}})
+
+    assert render({"type": "stat", "label": "Late delivery", "value": {"ref": "t1", "column": "share"}}, ctx)["value"] == "40%"
+    assert render({"type": "table", "title": "Late delivery", "source": {"ref": "t1"}}, ctx)["rows"] == [
+        ["Late delivery", "problem", "2", "40%", "1.5"]
+    ]
+
+
+def test_unknown_result_reference_is_rejected():
+    assert "no tool result 't9'" in errors_of({"type": "table", "title": "Themes", "source": {"ref": "t9"}})
+
+
+@pytest.mark.parametrize(
+    "column, value, shown",
+    [
+        ("share", 0.35, "35%"),
+        ("share_a", 0.5, "50%"),
+        ("shared_reviews", 2, "2"),  # a count whose name starts with "share": found in the first real run as "200%"
+        ("change", -0.25, "-25 points"),
+        ("average_rating", 4.75, "4.8"),
+    ],
+)
+def test_format_value(column, value, shown):
+    assert format_value(column, value) == shown
+
+
+def test_chart_of_shared_reviews_is_not_drawn_as_a_share():
+    block = {"type": "bar_chart", "title": "Overlap", "source": {"tool": "co_occurrence", "args": {"theme": "Late delivery"}},
+             "x": "theme", "y": "shared_reviews"}
+
+    assert render(block)["y_is_share"] is False
+
+
+# --- scope: what a number covers, declared by the agent and checked by code ---------------------------
+# First real run: a number from a table filtered to one product was written as if it covered the whole theme.
+
+JACKET_ONLY = {"t1": {"tool": "crosstab", "args": {"a": "theme", "b": "product", "where": {"product": "Jacket"}}}}
+
+
+def late_count(scope):
+    return {"ref": "t1", "row": {"theme": "Late delivery"}, "column": "reviews", "scope": scope}
+
+
+def test_scope_that_forgets_a_filter_is_rejected_with_the_real_scope():
+    ctx = Context(themes=THEMES, reviews_by_id=REVIEWS, calls=JACKET_ONLY)
+    block = {"type": "text", "text": "Late delivery has {n} reviews.", "values": {"n": late_count([{"field": "theme", "value": "Late delivery"}])}, "review_ids": ["R1"]}
+
+    assert "covers product = Jacket; theme = Late delivery" in errors_of(block, ctx)
+
+
+def test_matching_scope_passes_in_any_order_and_case_and_is_shown():
+    ctx = Context(themes=THEMES, reviews_by_id=REVIEWS, calls=JACKET_ONLY)
+    scope = [{"field": "theme", "value": "late delivery"}, {"field": "product", "value": "Jacket"}]
+    block = {"type": "text", "text": "Late delivery has {n} Jacket reviews.", "values": {"n": late_count(scope)}, "review_ids": ["R1"]}
+
+    rendered = render(block, ctx)
+
+    assert rendered["text"] == "Late delivery has 2 Jacket reviews."
+    assert rendered["numbers"] == [{"value": "2", "covers": "product = Jacket; theme = Late delivery"}]
+
+
+def test_stat_shows_its_scope_including_periods():
+    value = {
+        "tool": "compare_periods",
+        "args": {"period_a": ["2026-03-01", "2026-03-31"], "period_b": ["2026-04-01", "2026-04-30"]},
+        "row": {"theme": "Late delivery"},
+        "column": "change",
+    }
+
+    assert render({"type": "stat", "label": "Late delivery", "value": value})["covers"] == (
+        "period_a = 2026-03-01 to 2026-03-31; period_b = 2026-04-01 to 2026-04-30; theme = Late delivery"
+    )

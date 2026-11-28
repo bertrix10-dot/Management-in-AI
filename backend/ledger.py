@@ -2,8 +2,9 @@
 # Checks every block, runs the stats.py tool calls behind numbers, charts and tables, fills placeholders,
 # and always adds the full ranking and the flagged items. Pure code: no model calls.
 import re
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
@@ -25,6 +26,9 @@ class Context:
     themes: Sequence[Theme]
     reviews_by_id: Mapping[str, Review]
     flagged: Sequence[Observation] = ()  # flagged items that are in no theme (e.g. quotes that never matched)
+    # Tool calls the report agent made in this run, by result id ("t1": {"tool": ..., "args": {...}}).
+    # A source {"ref": "t1"} can only cite one of these, so every claim rests on a tool the agent really called.
+    calls: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     def names_with_digits(self) -> list[str]:
         """Theme and product names that contain digits ("iPhone 15"); digits inside them are not typed numbers."""
@@ -63,8 +67,12 @@ TOOLS: dict[str, Callable[[Mapping[str, Any], Context], stats.Table]] = {
 
 
 def run_tool(call: Any, ctx: Context) -> stats.Table:
+    if isinstance(call, Mapping) and isinstance(call.get("ref"), str):
+        if call["ref"] not in ctx.calls:
+            raise BlockError(f"no tool result {call['ref']!r} in this run; cite the result_id of a tool you called")
+        call = ctx.calls[call["ref"]]
     if not isinstance(call, Mapping) or not isinstance(call.get("tool"), str):
-        raise BlockError('a source must look like {"tool": "<name>", "args": {...}}')
+        raise BlockError('a source must look like {"ref": "<result_id>"} or {"tool": "<name>", "args": {...}}')
     name, args = call["tool"], call.get("args", {})
     if name not in TOOLS:
         raise BlockError(f"unknown tool {name!r}; use one of: {', '.join(TOOLS)}")
@@ -84,7 +92,7 @@ def run_tool(call: Any, ctx: Context) -> stats.Table:
 def format_value(column: str, value: Any) -> str:
     if column == "change":  # difference between two shares: percentage points, not percent
         return f"{value * 100:+.0f} points"
-    if column.startswith("share"):
+    if column == "share" or column.startswith("share_"):  # not "shared_reviews", which is a count
         return f"{value * 100:.0f}%"
     if column == "average_rating":
         return f"{value:.1f}"
@@ -93,19 +101,59 @@ def format_value(column: str, value: Any) -> str:
     return str(value)
 
 
-def resolve_value(ref: Any, ctx: Context) -> str:
-    """{"tool", "args", "row": {column: value}, "column"} -> one formatted value. "row" may be left out
-    when the tool returns a single row."""
+def scope_of(call: Mapping[str, Any], selector: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """What a number covers: every setting of the tool call it came from (except a and b, which only choose the
+    table's columns) and the row picked. E.g. [("product", "Jacket"), ("theme", "Late delivery")]."""
+    pairs: list[tuple[str, str]] = []
+    for key, value in (call.get("args") or {}).items():
+        if key in ("a", "b") or value is None:
+            continue
+        if key == "where":
+            pairs += [(dimension, str(item)) for dimension, item in value.items()]
+        elif key in ("period_a", "period_b"):
+            pairs.append((key, f"{value[0]} to {value[1]}"))
+        elif isinstance(value, list):
+            pairs.append((key, ", ".join(map(str, value))))
+        else:
+            pairs.append((key, str(value)))
+    return pairs + [(key, str(value)) for key, value in selector.items()]
+
+
+def _describe(scope: list[tuple[str, str]]) -> str:
+    return "; ".join(f"{field} = {value}" for field, value in scope) or "all reviews"
+
+
+def _check_declared_scope(declared: Any, actual: list[tuple[str, str]], source: str) -> None:
+    """The agent's declared scope must match what the number really covers (any order, any case)."""
+
+    def normalized(pairs: Iterable[tuple[str, str]]) -> Counter:
+        return Counter((" ".join(f.split()).casefold(), " ".join(v.split()).casefold()) for f, v in pairs)
+
+    try:
+        pairs = [(item["field"], item["value"]) for item in declared]
+    except (TypeError, KeyError):
+        raise BlockError(f'{source}: "scope" must be a list of {{"field", "value"}}') from None
+    if normalized(pairs) != normalized(actual):
+        raise BlockError(
+            f"{source}: this number covers {_describe(actual)}; your scope says {_describe(pairs)}. "
+            "Set the scope to match, and make the sentence say what the number covers."
+        )
+
+
+def resolve_value(ref: Any, ctx: Context) -> tuple[str, str]:
+    """{"ref" (or "tool" and "args"), "row": {column: value}, "column", optional "scope"} -> (the formatted value,
+    what it covers). "row" may be left out when the tool returns a single row. A declared scope must match."""
     table = run_tool(ref, ctx)
+    source = ref.get("ref") or ref.get("tool")
     column = ref.get("column")
     if column not in table.columns:
-        raise BlockError(f"{ref['tool']}: no column {column!r}; columns are {', '.join(table.columns)}")
-    selector = ref.get("row", {})
+        raise BlockError(f"{source}: no column {column!r}; columns are {', '.join(table.columns)}")
+    selector = ref.get("row") or {}
     if not isinstance(selector, Mapping):
-        raise BlockError(f'{ref["tool"]}: "row" must be an object like {{"theme": "Late delivery"}}')
+        raise BlockError(f'{source}: "row" must be an object like {{"theme": "Late delivery"}}')
     for key in selector:
         if key not in table.columns:
-            raise BlockError(f"{ref['tool']}: no column {key!r} to pick a row by")
+            raise BlockError(f"{source}: no column {key!r} to pick a row by")
     matches = [
         row
         for row in table.rows
@@ -113,10 +161,14 @@ def resolve_value(ref: Any, ctx: Context) -> str:
     ]
     if len(matches) != 1:
         raise BlockError(
-            f"{ref['tool']}: {len(matches)} rows match {dict(selector)}; pick exactly one with \"row\" "
+            f"{source}: {len(matches)} rows match {dict(selector)}; pick exactly one with \"row\" "
             f"(the first {len(table.rows)} of {table.total_rows} rows are available)"
         )
-    return format_value(column, matches[0][table.columns.index(column)])
+    call = ctx.calls[ref["ref"]] if isinstance(ref.get("ref"), str) else ref
+    scope = scope_of(call, selector)
+    if ref.get("scope") is not None:
+        _check_declared_scope(ref["scope"], scope, source)
+    return format_value(column, matches[0][table.columns.index(column)]), _describe(scope)
 
 
 # --- Field checks ----------------------------------------------------------------------------------
@@ -151,8 +203,9 @@ def _plain(block: Mapping, name: str, ctx: Context, errors: list[str]) -> str:
     return text
 
 
-def _filled(block: Mapping, ctx: Context, errors: list[str]) -> str:
-    """The block's "text" with every {placeholder} replaced by a value computed from its source in "values"."""
+def _filled(block: Mapping, ctx: Context, errors: list[str]) -> tuple[str, list[dict[str, str]]]:
+    """The block's "text" with every {placeholder} replaced by a value computed from its source in "values",
+    and the numbers it holds, each with what it covers (shown to the manager next to the text)."""
     text = _text_field(block, "text")
     values = block.get("values", {})
     if not isinstance(values, Mapping):
@@ -171,7 +224,8 @@ def _filled(block: Mapping, ctx: Context, errors: list[str]) -> str:
             filled[name] = resolve_value(values[name], ctx)
         except BlockError as error:
             errors.append(f"placeholder {{{name}}}: {error}")
-    return PLACEHOLDER.sub(lambda match: filled.get(match.group(1), match.group(0)), text)
+    numbers = [{"value": value, "covers": covers} for value, covers in filled.values()]
+    return PLACEHOLDER.sub(lambda match: filled.get(match.group(1), (match.group(0),))[0], text), numbers
 
 
 def _review_ids(block: Mapping, ctx: Context, errors: list[str]) -> list[str]:
@@ -206,15 +260,16 @@ def _heading(block: Mapping, ctx: Context, errors: list[str]) -> dict:
 
 
 def _paragraph(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # text and highlight
-    text = _filled(block, ctx, errors)
-    return {"type": block["type"], "text": text, "review_ids": _review_ids(block, ctx, errors)}
+    text, numbers = _filled(block, ctx, errors)
+    return {"type": block["type"], "text": text, "review_ids": _review_ids(block, ctx, errors), "numbers": numbers}
 
 
 def _stat(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     label = _plain(block, "label", ctx, errors)
     if "value" not in block:
         raise BlockError('"value" is missing: give a source with "tool", "args", "row" and "column"')
-    return {"type": "stat", "label": label, "value": resolve_value(block["value"], ctx)}
+    value, covers = resolve_value(block["value"], ctx)
+    return {"type": "stat", "label": label, "value": value, "covers": covers}
 
 
 def _quotes(block: Mapping, ctx: Context, errors: list[str]) -> dict:
@@ -266,7 +321,7 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
         "title": title,
         "x": x,
         "y": y,
-        "y_is_share": y.startswith("share") or y == "change",
+        "y_is_share": y == "share" or y.startswith("share_") or y == "change",
         "series": [{"name": name, "points": groups[name]} for name in sorted(groups)],
         "total_rows": table.total_rows,
     }
@@ -276,7 +331,7 @@ def _connection(block: Mapping, ctx: Context, errors: list[str]) -> dict | None:
     names = _theme_names(block, ctx, errors)
     if len(names) != 2 or names[0] == names[1]:
         raise BlockError("'themes' must name two different themes")
-    text = _filled(block, ctx, errors)
+    text, numbers = _filled(block, ctx, errors)
     if errors:
         return None
     by_name = _themes_by_name(ctx)
@@ -287,6 +342,7 @@ def _connection(block: Mapping, ctx: Context, errors: list[str]) -> dict | None:
         "type": "connection",
         "themes": names,
         "text": text,
+        "numbers": numbers,
         "shared_reviews": len(shared),
         "review_ids": shared,
         "evidence": "finding" if len(shared) >= CONNECTION_MIN_REVIEWS else "possible link, low evidence",
@@ -294,7 +350,7 @@ def _connection(block: Mapping, ctx: Context, errors: list[str]) -> dict | None:
 
 
 def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
-    text = _filled(block, ctx, errors)
+    text, numbers = _filled(block, ctx, errors)
     names = _theme_names(block, ctx, errors)
     review_ids = _review_ids(block, ctx, errors)
     ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
@@ -306,7 +362,7 @@ def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
         ({"theme": name, "kind": rank[name][0], "rank": rank[name][1]} for name in names if name in rank),
         key=lambda a: (a["kind"] != "problem", a["rank"]),
     )
-    return {"type": "action", "text": text, "addresses": addresses, "review_ids": review_ids}
+    return {"type": "action", "text": text, "numbers": numbers, "addresses": addresses, "review_ids": review_ids}
 
 
 RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
@@ -323,17 +379,43 @@ RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
 }
 
 
+# Pages: the agent places most blocks on one of these pages; action and connection blocks have fixed pages.
+PAGES = ("issues", "strengths", "patterns")
+FIXED_PAGES = {"action": "actions", "connection": "patterns"}
+
+
+def page_of(block: Any) -> str | None:
+    """The page a block goes on, if it can be told: fixed by its type, or a valid page chosen by the agent."""
+    if not isinstance(block, Mapping):
+        return None
+    if block.get("type") in FIXED_PAGES:
+        return FIXED_PAGES[block["type"]]
+    return block.get("page") if block.get("page") in PAGES else None
+
+
+def _check_page(block: Mapping, errors: list[str]) -> None:
+    kind, page = block["type"], block.get("page")
+    if kind in FIXED_PAGES:
+        if page not in (None, FIXED_PAGES[kind]):
+            errors.append(f"{kind} blocks go on the {FIXED_PAGES[kind]} page: set page to {FIXED_PAGES[kind]!r} or null")
+    elif page not in PAGES:
+        errors.append(f"'page' must be one of: {', '.join(PAGES)} (got {page!r})")
+
+
 def render_block(block: Any, ctx: Context) -> tuple[dict | None, list[str]]:
     """(page data, []) for a valid block, or (None, [what is wrong, ...])."""
     if not isinstance(block, Mapping) or block.get("type") not in RENDERERS:
         kind = block.get("type") if isinstance(block, Mapping) else block
         return None, [f"unknown block type {kind!r}; use one of: {', '.join(RENDERERS)}"]
     errors: list[str] = []
+    _check_page(block, errors)
     try:
         rendered = RENDERERS[block["type"]](block, ctx, errors)
     except BlockError as error:
         errors.append(str(error))
-    return (None, errors) if errors else (rendered, [])
+    if errors:
+        return None, errors
+    return {**rendered, "page": page_of(block)}, []
 
 
 # --- The whole ledger -----------------------------------------------------------------------------------
@@ -356,7 +438,7 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
     report = []
     for block in blocks:
         rendered, errors = render_block(block, ctx)
-        report.append(rendered if not errors else {"type": "flagged_block", "errors": errors})
+        report.append(rendered if not errors else {"type": "flagged_block", "errors": errors, "page": page_of(block)})
     return {"report": report, "ranking": _ranking_section(ctx), "flagged": _flagged_section(ctx)}
 
 
@@ -384,5 +466,8 @@ def _flagged_section(ctx: Context) -> list[dict]:
     for o in items:
         if (o.review_id, o.quote) not in seen:
             seen.add((o.review_id, o.quote))
-            section.append({"review_id": o.review_id, "kind": o.kind, "topic": o.topic, "quote": o.quote})
+            section.append({
+                "review_id": o.review_id, "kind": o.kind, "topic": o.topic, "quote": o.quote,
+                "page": "issues" if o.kind == "problem" else "strengths",
+            })
     return section

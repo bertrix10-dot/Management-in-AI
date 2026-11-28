@@ -16,6 +16,7 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn backend.main:app --reload
 pytest
+python -m eval.compare_to_humans JACKETOWN --sample 30     (calls the real model: costs money; ask first)
 ```
 Page: http://127.0.0.1:8000 · Health check: http://127.0.0.1:8000/health returns {"ok": true}.
 One process serves both the page and the API on port 8000. Keep it that way.
@@ -23,6 +24,7 @@ One process serves both the page and the API on port 8000. Keep it that way.
 ## Where things live
 - backend/main.py: FastAPI app, the API routes and the static frontend. The only entry point.
 - backend/llm.py: the ONLY file that calls the model. Every other module goes through it.
+- backend/pipeline.py: runs the whole pipeline for one review file; used by the web route and by eval/.
 - The pipeline, in order: loader.py → extract.py → evidence.py → vote.py → themes.py → stats.py → recommend.py → ledger.py.
 - backend/evidence.py: checks that each quote appears word for word in the review it cites. Runs right after extract.py, before anything is voted on or counted.
 - backend/vote.py: sends each "unsure" item to 3 voters through llm.py; only a unanimous answer resolves it.
@@ -50,6 +52,7 @@ One process serves both the page and the API on port 8000. Keep it that way.
 - No features nobody asked for: no login, no user accounts, no second server.
 - Never call the model outside backend/llm.py.
 - Never send buyer names to the model or show them on the page. loader.py replaces each name with an anonymous buyer key.
+- Never hard-code analysis on the page. The page draws the report agent's blocks as they come (the adaptive ledger). The only fixed parts are the ones code always adds: the ranking, smaller themes, items needing checking, and totals.
 - Never edit or delete a test to make it pass. Fix the code, or explain why the test is wrong.
 - Never read, print or commit .env, and never ask for the API key.
 
