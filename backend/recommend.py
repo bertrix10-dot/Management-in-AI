@@ -23,10 +23,10 @@ of the themes found in a business's customer reviews, ranked by code. The full r
 always shown below your report, so do not repeat every theme: explain what matters most, connect themes to each \
 other, and recommend actions.
 
-Look for connections a manager would not see in a plain list: themes that appear in the same reviews, that \
-concentrate on one product, that rose at the same time, problems mentioned in high ratings, returning buyers whose \
-ratings dropped. Use the tools to check every idea before you write it. Each tool result has a result_id \
-(such as "t3").
+Patterns across themes matter as much as the themes themselves: look for what a manager would not see in a plain \
+list: themes that appear in the same reviews, that concentrate on one product, that rose in a period, problems \
+mentioned in high ratings, themes more common among returning buyers. Use the tools to check every idea before you \
+write it. Each tool result has a result_id (such as "t3").
 
 Your answer is a list of blocks. Block types and the fields they use (set every other field to null):
 - heading: text.
@@ -35,11 +35,17 @@ Your answer is a list of blocks. Block types and the fields they use (set every 
 - quotes: review_ids (their verified quotes are shown).
 - table: title, source.
 - bar_chart, line_chart: title, source, x, y, and series if the chart has several lines or bar groups.
-- connection: themes (two theme names), text. Code counts the reviews they share and shows how strong the link is.
+- pattern: theme, group, text. A pattern says the theme is more common in a group of reviews than in the other \
+reviews. The group is another theme (kind "theme", value: its name), a product ("product"), a period ("period", \
+with start and end), a rating or range of ratings ("rating", value like "1" or "4-5") or a buyer type \
+("buyer_type", value "returning" or "one-time"). Code counts it, compares it with the other reviews, grades the \
+evidence (strong or possible) and shows the reviews and quotes behind it; it rejects a theme that is not more \
+common in the group. Check an idea with check_pattern before you write it. A pattern shows that things go \
+together, not why: write "appear together" or "is more common in", never that one thing causes another.
 - action: text (what to do), themes (the themes it addresses), review_ids. Its priority comes from the ranking.
 
 The ledger has separate pages, and every block says which page it goes on (field "page"): "issues" for what \
-goes wrong, "strengths" for what customers like, "patterns" for correlations and trends across themes. Connection \
+goes wrong, "strengths" for what customers like, "patterns" for correlations and trends across themes. Pattern \
 blocks always go on "patterns" and action blocks on their own actions page: set their page to null. Each page \
 shows its blocks in the order you write them.
 
@@ -74,6 +80,12 @@ def _obj(**properties: Any) -> dict[str, Any]:
 _TEXT = {"type": "string"}
 _DIMENSION = {"type": "string", "enum": list(stats.DIMENSIONS)}
 _PERIOD = _obj(start={"type": "string", "description": "YYYY-MM-DD"}, end={"type": "string", "description": "YYYY-MM-DD"})
+_GROUP = _obj(
+    kind={"type": "string", "enum": list(stats.GROUP_KINDS)},
+    value={"type": ["string", "null"]},
+    start={"type": ["string", "null"], "description": "YYYY-MM-DD, period groups only"},
+    end={"type": ["string", "null"], "description": "YYYY-MM-DD, period groups only"},
+)
 
 TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "theme_summary", "description": "One theme's review count, share of all reviews and average rating.",
@@ -102,6 +114,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
      "parameters": _obj(window_days={"type": ["integer", "null"]}, window_share={"type": ["number", "null"]})},
     {"name": "anomalies", "description": "Days with far more reviews than usual (spike) and buyers posting many "
      "reviews in one day (buyer_burst).", "parameters": _obj()},
+    {"name": "check_pattern", "description": "Is a theme more common in a group of reviews (another theme, a product, "
+     "a period, a rating range or a buyer type) than in the other reviews? Gives the support, both shares, how many "
+     "times more common (lift), how easily it could be chance, and the grade a pattern block would get.",
+     "parameters": _obj(theme=_TEXT, group=_GROUP)},
 ]
 
 # --- The report the model returns: strict schema; every field present, unused ones null ----------------------
@@ -125,6 +141,8 @@ REPORT_SCHEMA = _obj(
             label=_NULLABLE_TEXT,
             review_ids=_NULLABLE_LIST,
             themes=_NULLABLE_LIST,
+            theme=_NULLABLE_TEXT,
+            group={"anyOf": [_GROUP, {"type": "null"}]},
             source=_NULLABLE_TEXT,
             x=_NULLABLE_TEXT,
             y=_NULLABLE_TEXT,

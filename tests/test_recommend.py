@@ -37,9 +37,9 @@ THEMES = [
 
 def block(kind, **fields):
     """A block as the model returns it: every field present, unused ones null. Blocks the agent places go on
-    the issues page unless a test says otherwise; action and connection blocks have fixed pages (null)."""
-    names = ("text", "title", "label", "review_ids", "themes", "source", "x", "y", "series", "value", "values")
-    page = fields.get("page", None if kind in ("action", "connection") else "issues")
+    the issues page unless a test says otherwise; action and pattern blocks have fixed pages (null)."""
+    names = ("text", "title", "label", "review_ids", "themes", "theme", "group", "source", "x", "y", "series", "value", "values")
+    page = fields.get("page", None if kind in ("action", "pattern") else "issues")
     return {"type": kind, "page": page, **{name: fields.get(name) for name in names}}
 
 
@@ -219,3 +219,18 @@ def test_page_label_passes_through_to_the_page_data():
     page = write_report(THEMES, REVIEWS, client=model)
 
     assert page["report"] == [{"type": "heading", "text": "What customers love", "page": "strengths"}]
+
+
+def test_agent_is_told_about_patterns_and_correlation_wording():
+    assert "- pattern:" in INSTRUCTIONS and "check_pattern" in INSTRUCTIONS
+    assert "never" in INSTRUCTIONS and "causes" in INSTRUCTIONS
+    assert "connection" not in INSTRUCTIONS
+
+
+def test_agent_can_check_a_pattern_with_a_tool():
+    session = ToolSession(THEMES, REVIEWS)
+
+    result = json.loads(session.handle("check_pattern", {"theme": "Price", "group": {"kind": "product", "value": "Jacket", "start": None, "end": None}}))
+
+    assert result["result_id"] == "t1"
+    assert result["columns"][-1] == "grade"

@@ -3,11 +3,11 @@ from datetime import date
 
 import pytest
 
-from backend import ledger
 from backend.extract import Observation
 from backend.ledger import Context, build_ledger, check_blocks, format_value, render_block
 from backend.loader import Review
 from backend.themes import Theme
+from tests.test_stats_tools import LATE, PATTERN_REVIEWS, PATTERN_THEMES
 
 
 def review(review_id, product, buyer_key, day, rating):
@@ -42,7 +42,7 @@ LATE_SHARE = {"tool": "theme_summary", "args": {"theme": "Late delivery"}, "colu
 
 def on_a_page(block):
     """Blocks the agent places must say which page they go on; tests that are not about pages use "issues"."""
-    if isinstance(block, dict) and block.get("type") not in ("action", "connection"):
+    if isinstance(block, dict) and block.get("type") not in ("action", "pattern"):
         return {"page": "issues", **block}
     return block
 
@@ -225,32 +225,44 @@ def test_quotes_are_counted_ones_and_marked_when_resolved_by_vote():
     ]
 
 
-# --- connection -------------------------------------------------------------------------------
+# --- pattern: a theme that is more common in a group (cross-analysis finding) -------------------------
+# Uses the 20 reviews of the tools tests: 6 of the 8 late-delivery reviews mention a damaged box, 1 of the other 12.
+
+PATTERN_CTX = Context(themes=PATTERN_THEMES, reviews_by_id=PATTERN_REVIEWS)
 
 
-def test_connection_below_the_minimum_is_a_possible_link():
-    block = {"type": "connection", "themes": ["Late delivery", "Damaged box"], "text": "Late parcels arrive damaged."}
-
-    rendered = render(block)
-
-    assert rendered["shared_reviews"] == 1
-    assert rendered["review_ids"] == ["R1"]
-    assert rendered["evidence"] == "possible link, low evidence"
+def pattern(theme, group=LATE, text="Damaged boxes come with late deliveries."):
+    return {"type": "pattern", "theme": theme, "group": group, "text": text}
 
 
-def test_connection_at_the_minimum_is_a_finding(monkeypatch):
-    monkeypatch.setattr(ledger, "CONNECTION_MIN_REVIEWS", 2)
-    block = {"type": "connection", "themes": ["Late delivery", "Price"], "text": "Late orders feel overpriced."}
+def test_strong_pattern_shows_its_evidence():
+    rendered = render(pattern("Damaged box"), PATTERN_CTX)
 
-    assert render(block)["evidence"] == "finding"
+    assert rendered["page"] == "patterns"
+    assert rendered["grade"] == "strong"
+    assert rendered["comparison"] == '"Damaged box" appears in 75% of reviews mentioning Late delivery, vs 8% of the other reviews'
+    assert rendered["lift"] == "9.0× more common"
+    assert rendered["chance"] == "unlikely to be chance"
+    assert rendered["support"] == 6
+    assert rendered["review_ids"] == ["R01", "R02", "R03", "R04", "R05", "R06"]
+    assert [q["review_id"] for q in rendered["quotes"]] == ["R01", "R02"], "up to 2 checked quotes, by code"
+    assert rendered["text"] == "Damaged boxes come with late deliveries."
 
 
-@pytest.mark.parametrize(
-    "themes, problem",
-    [(["Late delivery", "Comfort"], "share no reviews"), (["Price", "Price"], "two different themes")],
-)
-def test_connection_needs_two_themes_that_share_reviews(themes, problem):
-    assert problem in errors_of({"type": "connection", "themes": themes, "text": "Linked."})
+def test_pattern_with_few_reviews_is_shown_as_possible():
+    assert render(pattern("Price"), PATTERN_CTX)["grade"] == "possible"
+
+
+def test_theme_no_more_common_in_the_group_is_sent_back():
+    assert "not a pattern" in errors_of(pattern("Comfort"), PATTERN_CTX)
+
+
+def test_patterns_are_listed_strongest_first():
+    blocks = [pattern("Price"), {"type": "heading", "text": "Patterns", "page": "patterns"}, pattern("Damaged box")]
+
+    summary = build_ledger(blocks, PATTERN_CTX)["patterns"]
+
+    assert [(p["theme"], p["grade"], p["block"]) for p in summary] == [("Damaged box", "strong", 2), ("Price", "possible", 0)]
 
 
 # --- action -----------------------------------------------------------------------------------
@@ -323,13 +335,13 @@ def test_block_needs_a_valid_page(page):
     assert rendered is None and "page" in errors[0]
 
 
-def test_action_and_connection_blocks_have_fixed_pages():
+def test_action_and_pattern_blocks_have_fixed_pages():
     action = {"type": "action", "text": "Switch courier.", "themes": ["Late delivery"], "review_ids": ["R1"]}
-    connection = {"type": "connection", "themes": ["Late delivery", "Damaged box"], "text": "Linked."}
 
     assert render_block(action, CTX)[0]["page"] == "actions"
-    assert render_block(connection, CTX)[0]["page"] == "patterns"
+    assert render_block(pattern("Damaged box"), PATTERN_CTX)[0]["page"] == "patterns"
     assert "actions page" in " ".join(render_block({**action, "page": "issues"}, CTX)[1])
+    assert "patterns page" in " ".join(render_block({**pattern("Damaged box"), "page": "issues"}, PATTERN_CTX)[1])
 
 
 def test_flagged_strength_goes_on_the_strengths_page():

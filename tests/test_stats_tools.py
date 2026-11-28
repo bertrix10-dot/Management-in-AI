@@ -20,6 +20,8 @@ from backend.stats import (
     quotes_for_reviews,
     rating_mismatch,
     silent_reviews,
+    pattern_stats,
+    check_pattern,
 )
 from backend.themes import Theme
 
@@ -351,3 +353,95 @@ def test_anomalies_spikes_and_buyer_bursts():
 
 def test_no_anomalies_in_normal_data():
     assert anomalies(REVIEWS).rows == ()
+
+
+# --- patterns: is a theme more common in a group than in the other reviews? ----------------------------
+# 20 reviews. R01-R08: Hoodie, May 2026, 1 star. R09-R20: Jacket, March 2026, 4 stars. B1 wrote R01 and R02.
+
+PATTERN_REVIEWS = {
+    f"R{i:02}": review(
+        f"R{i:02}",
+        "Hoodie" if i <= 8 else "Jacket",
+        "B1" if i <= 2 else f"B{i}",
+        f"2026-05-{i:02}" if i <= 8 else f"2026-03-{i:02}",
+        1 if i <= 8 else 4,
+        "x",
+    )
+    for i in range(1, 21)
+}
+
+
+def theme_of(name, numbers, kind="problem"):
+    return Theme(name, kind, tuple(obs(f"R{n:02}", f"{name} quote {n}", kind) for n in numbers))
+
+
+PATTERN_THEMES = [
+    theme_of("Late delivery", range(1, 9)),  # R01-R08
+    theme_of("Damaged box", [1, 2, 3, 4, 5, 6, 9]),  # 6 of the 8 late ones, 1 of the other 12
+    theme_of("Price", [1, 2, 3, 10]),  # 3 of 8 vs 1 of 12: more common, but only 3 reviews
+    theme_of("Comfort", [1, 2, 11, 12, 13], kind="strength"),  # 2 of 8 vs 3 of 12: 25% both: no pattern
+]
+LATE = {"kind": "theme", "value": "Late delivery", "start": None, "end": None}
+
+
+def test_strong_pattern_numbers_are_computed_by_code():
+    p = pattern_stats("Damaged box", LATE, PATTERN_THEMES, PATTERN_REVIEWS)
+
+    assert (p.support, p.group_size, p.others_size) == (6, 8, 12)
+    assert p.rate_in == pytest.approx(6 / 8) and p.rate_out == pytest.approx(1 / 12)
+    assert p.lift == pytest.approx(9.0)
+    # Chance of 6 or more of the 7 damaged-box reviews landing in a group of 8 out of 20 by luck:
+    # (C(7,6)*C(13,2) + C(7,7)*C(13,1)) / C(20,8) = 559 / 125970.
+    assert p.chance == pytest.approx(559 / 125970)
+    assert p.grade == "strong"
+    assert p.review_ids == ("R01", "R02", "R03", "R04", "R05", "R06")
+    assert p.group_label == "reviews mentioning Late delivery"
+
+
+def test_pattern_with_few_reviews_is_only_possible():
+    assert pattern_stats("Price", LATE, PATTERN_THEMES, PATTERN_REVIEWS).grade == "possible"
+
+
+def test_theme_no_more_common_in_the_group_is_not_a_pattern():
+    p = pattern_stats("Comfort", LATE, PATTERN_THEMES, PATTERN_REVIEWS)
+
+    assert p.lift == pytest.approx(1.0) and p.grade == "none"
+
+
+@pytest.mark.parametrize(
+    "group, size, label",
+    [
+        ({"kind": "product", "value": "Hoodie", "start": None, "end": None}, 8, "Hoodie reviews"),
+        ({"kind": "period", "value": None, "start": "2026-05-01", "end": "2026-05-31"}, 8, "reviews from 2026-05-01 to 2026-05-31"),
+        ({"kind": "rating", "value": "1", "start": None, "end": None}, 8, "1-star reviews"),
+        ({"kind": "rating", "value": "4-5", "start": None, "end": None}, 12, "4-5-star reviews"),
+        ({"kind": "buyer_type", "value": "returning", "start": None, "end": None}, 2, "reviews by returning buyers"),
+    ],
+)
+def test_every_kind_of_group(group, size, label):
+    p = pattern_stats("Damaged box", group, PATTERN_THEMES, PATTERN_REVIEWS)
+
+    assert (p.group_size, p.group_label) == (size, label)
+
+
+@pytest.mark.parametrize(
+    "theme, group, problem",
+    [
+        ("Damaged box", {"kind": "product", "value": "Boots", "start": None, "end": None}, "unknown product"),
+        ("Damaged box", {"kind": "rating", "value": "1-5", "start": None, "end": None}, "nothing to compare"),
+        ("Late delivery", LATE, "itself"),
+        ("Damaged box", {"kind": "colour", "value": "red", "start": None, "end": None}, "kind"),
+        ("Missing", LATE, "unknown theme"),
+    ],
+)
+def test_bad_patterns_are_explained(theme, group, problem):
+    with pytest.raises(ValueError, match=problem):
+        pattern_stats(theme, group, PATTERN_THEMES, PATTERN_REVIEWS)
+
+
+def test_check_pattern_tool_lets_the_agent_check_an_idea():
+    table = check_pattern("Damaged box", LATE, PATTERN_THEMES, PATTERN_REVIEWS)
+
+    assert table.columns == ("theme", "group", "support", "share_in_group", "share_in_others", "lift", "chance", "grade")
+    [row] = table.rows
+    assert row[0:3] == ("Damaged box", "reviews mentioning Late delivery", 6) and row[-1] == "strong"

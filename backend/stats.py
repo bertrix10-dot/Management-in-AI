@@ -1,10 +1,12 @@
 # All counts and percentages, computed in code, never by the model.
 # Also the analysis tools the report agent calls (crosstab, co-occurrence, trends, anomalies, ...).
+import math
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from typing import Any
 
 from backend.extract import COUNTED_STATUSES
 from backend.loader import Review
@@ -383,3 +385,106 @@ def anomalies(reviews_by_id: Mapping[str, Review]) -> Table:
     order = {"spike": 0, "buyer_burst": 1}
     rows.sort(key=lambda row: (order[row[0]], -row[2], row[1], row[3]))
     return _table(columns, rows, MAX_ROWS)
+
+
+# --- Patterns: is a theme more common in a group of reviews than in the other reviews? ----------------------
+# Every cross-analysis finding has this shape: the group is another theme, a product, a period, a rating range or
+# a buyer type. Code counts it, compares it with the other reviews (the baseline) and grades the evidence.
+
+PATTERN_MIN_REVIEWS = 5  # PROVISIONAL (NOTES.md): a strong pattern has at least this many reviews behind it,
+PATTERN_MIN_LIFT = 2.0  # is at least this many times more common in the group than in the other reviews,
+PATTERN_MAX_CHANCE = 0.05  # and a gap this big would happen by chance less than this often.
+GROUP_KINDS = ("theme", "product", "period", "rating", "buyer_type")
+
+
+@dataclass(frozen=True)
+class PatternStats:
+    theme: str
+    group_label: str  # e.g. "reviews mentioning Late delivery", "Hoodie reviews"
+    support: int  # reviews in the group that mention the theme
+    group_size: int
+    others_size: int  # reviews outside the group
+    rate_in: float  # share of the group's reviews that mention the theme
+    rate_out: float  # share of the other reviews that mention the theme (the baseline)
+    lift: float  # rate_in / rate_out; math.inf if the theme never appears outside the group
+    chance: float  # probability of at least this support if the theme's reviews fell anywhere at random
+    grade: str  # "strong", "possible" or "none" (not more common in the group at all)
+    review_ids: tuple[str, ...]  # the supporting reviews
+
+
+def _group_members(group: Any, themes: list[Theme], reviews_by_id: Mapping[str, Review]) -> tuple[set[str], str]:
+    if not isinstance(group, Mapping) or group.get("kind") not in GROUP_KINDS:
+        raise ValueError(f"the group's kind must be one of: {', '.join(GROUP_KINDS)}")
+    kind, value = group["kind"], group.get("value")
+    if kind == "theme":
+        return _counted_ids(_find_theme(value, themes)), f"reviews mentioning {value}"
+    if kind == "product":
+        members = {r.id for r in reviews_by_id.values() if r.product == value}
+        if not members:
+            products = sorted({r.product for r in reviews_by_id.values() if r.product})
+            raise ValueError(f"unknown product {value!r}; products are: {', '.join(products[:MAX_ROWS])}")
+        return members, f"{value} reviews"
+    if kind == "period":
+        try:
+            start, end = date.fromisoformat(group["start"]), date.fromisoformat(group["end"])
+        except (TypeError, ValueError, KeyError):
+            raise ValueError("a period group needs start and end as YYYY-MM-DD") from None
+        return {r.id for r in reviews_by_id.values() if start <= r.date <= end}, f"reviews from {start} to {end}"
+    if kind == "rating":
+        low, _, high = str(value).partition("-")
+        try:
+            low_n, high_n = int(low), int(high or low)
+        except ValueError:
+            raise ValueError('a rating group needs a value like "1" or "4-5"') from None
+        if not 1 <= low_n <= high_n <= 5:
+            raise ValueError('a rating group needs a value like "1" or "4-5"')
+        return {r.id for r in reviews_by_id.values() if low_n <= r.rating <= high_n}, f"{value}-star reviews"
+    if value not in ("returning", "one-time", "unknown"):
+        raise ValueError('a buyer_type group needs "returning", "one-time" or "unknown"')
+    return {i for i, kind_of in _buyer_types(reviews_by_id).items() if kind_of == value}, f"reviews by {value} buyers"
+
+
+def _chance_at_least(support: int, total: int, with_theme: int, group_size: int) -> float:
+    """Probability that a random group of this size holds at least `support` of the theme's reviews
+    (one-sided exact test, hypergeometric): how easily the gap could be a coincidence."""
+    top = min(with_theme, group_size)
+    ways = sum(math.comb(with_theme, x) * math.comb(total - with_theme, group_size - x) for x in range(support, top + 1))
+    return ways / math.comb(total, group_size)
+
+
+def pattern_stats(theme_name: str, group: Any, themes: Iterable[Theme], reviews_by_id: Mapping[str, Review]) -> PatternStats:
+    themes = list(themes)
+    theme = _find_theme(theme_name, themes)
+    if isinstance(group, Mapping) and group.get("kind") == "theme" and group.get("value") == theme_name:
+        raise ValueError("a theme cannot be compared with itself")
+    members, label = _group_members(group, themes, reviews_by_id)
+    everyone = set(reviews_by_id)
+    others = everyone - members
+    if not members:
+        raise ValueError(f"no reviews in the group ({label})")
+    if not others:
+        raise ValueError(f"the group ({label}) covers every review: nothing to compare with")
+    with_theme = _counted_ids(theme) & everyone
+    supporting = with_theme & members
+    rate_in, rate_out = len(supporting) / len(members), len(with_theme & others) / len(others)
+    lift = rate_in / rate_out if rate_out else (math.inf if supporting else 0.0)
+    chance = _chance_at_least(len(supporting), len(everyone), len(with_theme), len(members))
+    if lift <= 1:
+        grade = "none"
+    elif len(supporting) >= PATTERN_MIN_REVIEWS and lift >= PATTERN_MIN_LIFT and chance < PATTERN_MAX_CHANCE:
+        grade = "strong"
+    else:
+        grade = "possible"
+    return PatternStats(
+        theme=theme_name, group_label=label, support=len(supporting), group_size=len(members),
+        others_size=len(others), rate_in=rate_in, rate_out=rate_out, lift=lift, chance=chance, grade=grade,
+        review_ids=tuple(sorted(supporting)),
+    )
+
+
+def check_pattern(theme_name: str, group: Any, themes: Iterable[Theme], reviews_by_id: Mapping[str, Review]) -> Table:
+    """Tool for the agent: is this theme more common in this group than in the other reviews, and how strongly?"""
+    p = pattern_stats(theme_name, group, themes, reviews_by_id)
+    row = (p.theme, p.group_label, p.support, p.rate_in, p.rate_out, None if math.isinf(p.lift) else p.lift, p.chance, p.grade)
+    columns = ("theme", "group", "support", "share_in_group", "share_in_others", "lift", "chance", "grade")
+    return _table(columns, [row], MAX_ROWS)

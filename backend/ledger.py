@@ -13,7 +13,6 @@ from backend.extract import COUNTED_STATUSES, Observation
 from backend.loader import Review
 from backend.themes import Theme
 
-CONNECTION_MIN_REVIEWS = 5  # PROVISIONAL (NOTES.md): fewer shared reviews = "possible link, low evidence"
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -63,6 +62,7 @@ TOOLS: dict[str, Callable[[Mapping[str, Any], Context], stats.Table]] = {
         c.themes, c.reviews_by_id, window_days=a.get("window_days"), window_share=a.get("window_share")
     ),
     "anomalies": lambda a, c: stats.anomalies(c.reviews_by_id),
+    "check_pattern": lambda a, c: stats.check_pattern(a["theme"], a["group"], c.themes, c.reviews_by_id),
 }
 
 
@@ -96,6 +96,10 @@ def format_value(column: str, value: Any) -> str:
         return f"{value * 100:.0f}%"
     if column == "average_rating":
         return f"{value:.1f}"
+    if column == "lift":  # how many times more common in a group than in the other reviews
+        return "only seen in this group" if value is None or value == float("inf") else f"{value:.1f}×"
+    if column == "chance":  # how easily a pattern could be a coincidence
+        return f"{value * 100:.1f}%"
     if isinstance(value, float):
         return f"{value:.2f}"
     return str(value)
@@ -327,25 +331,47 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
     }
 
 
-def _connection(block: Mapping, ctx: Context, errors: list[str]) -> dict | None:
-    names = _theme_names(block, ctx, errors)
-    if len(names) != 2 or names[0] == names[1]:
-        raise BlockError("'themes' must name two different themes")
+PATTERN_QUOTES = 2  # checked quotes code attaches to each pattern
+
+
+def _comparison(p: stats.PatternStats) -> str:
+    return (
+        f'"{p.theme}" appears in {format_value("share", p.rate_in)} of {p.group_label}, '
+        f'vs {format_value("share", p.rate_out)} of the other reviews'
+    )
+
+
+def _pattern(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    """A cross-analysis finding: a theme more common in a group than in the other reviews. Code computes the
+    evidence and grades it; a theme that is not more common in the group at all is rejected."""
+    theme = _text_field(block, "theme")
+    try:
+        p = stats.pattern_stats(theme, block.get("group"), ctx.themes, ctx.reviews_by_id)
+    except (ValueError, TypeError) as error:
+        raise BlockError(str(error)) from None
+    if p.grade == "none":
+        raise BlockError(f"not a pattern: {_comparison(p)}, so it is not more common in that group")
     text, numbers = _filled(block, ctx, errors)
-    if errors:
-        return None
-    by_name = _themes_by_name(ctx)
-    shared = sorted(_counted_ids(by_name[names[0]]) & _counted_ids(by_name[names[1]]))
-    if not shared:
-        raise BlockError(f"{names[0]!r} and {names[1]!r} share no reviews; there is no link to show")
+    observations = [o for o in _themes_by_name(ctx)[theme].observations if o.status in COUNTED_STATUSES]
+    quotes = [
+        {"review_id": review_id, "quote": o.quote, "resolved_by_vote": o.status == "resolved_by_vote"}
+        for review_id in p.review_ids
+        for o in observations
+        if o.review_id == review_id
+    ][:PATTERN_QUOTES]
     return {
-        "type": "connection",
-        "themes": names,
+        "type": "pattern",
+        "theme": theme,
+        "group": p.group_label,
         "text": text,
         "numbers": numbers,
-        "shared_reviews": len(shared),
-        "review_ids": shared,
-        "evidence": "finding" if len(shared) >= CONNECTION_MIN_REVIEWS else "possible link, low evidence",
+        "grade": p.grade,  # "strong" or "possible"
+        "comparison": _comparison(p),
+        "lift": format_value("lift", p.lift) + ("" if p.lift == float("inf") else " more common"),
+        "chance": "unlikely to be chance" if p.chance < stats.PATTERN_MAX_CHANCE else "could be chance",
+        "support": p.support,
+        "review_ids": list(p.review_ids),
+        "quotes": quotes,
     }
 
 
@@ -374,14 +400,14 @@ RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
     "table": _table,
     "bar_chart": _chart,
     "line_chart": _chart,
-    "connection": _connection,
+    "pattern": _pattern,
     "action": _action,
 }
 
 
-# Pages: the agent places most blocks on one of these pages; action and connection blocks have fixed pages.
+# Pages: the agent places most blocks on one of these pages; action and pattern blocks have fixed pages.
 PAGES = ("issues", "strengths", "patterns")
-FIXED_PAGES = {"action": "actions", "connection": "patterns"}
+FIXED_PAGES = {"action": "actions", "pattern": "patterns"}
 
 
 def page_of(block: Any) -> str | None:
@@ -439,7 +465,16 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
     for block in blocks:
         rendered, errors = render_block(block, ctx)
         report.append(rendered if not errors else {"type": "flagged_block", "errors": errors, "page": page_of(block)})
-    return {"report": report, "ranking": _ranking_section(ctx), "flagged": _flagged_section(ctx)}
+    # Cross-analysis findings, strongest first (code decides the order): for the patterns page and the home summary.
+    patterns = sorted(
+        (
+            {"block": index, "theme": b["theme"], "group": b["group"], "grade": b["grade"], "support": b["support"]}
+            for index, b in enumerate(report)
+            if b["type"] == "pattern"
+        ),
+        key=lambda p: (p["grade"] != "strong", -p["support"]),
+    )
+    return {"report": report, "patterns": patterns, "ranking": _ranking_section(ctx), "flagged": _flagged_section(ctx)}
 
 
 def _ranking_section(ctx: Context) -> dict:
