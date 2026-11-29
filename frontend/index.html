@@ -30,11 +30,11 @@
             <h2>Upload reviews</h2>
             <label class="dropzone" id="dropzone">
               <span class="dropzone-icon" aria-hidden="true">⇪</span>
-              <strong>Drop your Google reviews file</strong>
+              <strong>Drop your review file here</strong>
               <span class="dropzone-note">or click to browse</span>
               <input type="file" class="visually-hidden" id="file-input">
             </label>
-            <p class="hint">reviews.json from Google Takeout</p>
+            <p class="hint">CSV files only</p>
             <div class="file" id="file-box" hidden>
               <div class="file-row">
                 <span>📄 <span id="file-name"></span></span>
@@ -361,6 +361,28 @@
       </div>
     </section>
   </main>
+
+  <!-- Pop-up for a file that can't be read. app.js opens it and writes the first line. -->
+  <dialog class="popup" id="file-popup" aria-labelledby="file-popup-title">
+    <h2 id="file-popup-title">This file can't be read</h2>
+    <p id="file-popup-message"></p>
+    <h3>How to make a CSV file</h3>
+    <ol>
+      <li>Open Excel or Google Sheets.</li>
+      <li>Put each review on its own row.</li>
+      <li>Make one column for each: the star rating (1 to 5), the date, and the review words.</li>
+      <li>Save it as a CSV file:
+        <span>Excel: click File, then Save As. Pick "CSV" from the list. Click Save.</span>
+        <span>Google Sheets: click File, then Download. Pick "Comma-separated values (.csv)".</span>
+      </li>
+      <li>Come back here and upload the new file.</li>
+    </ol>
+    <a href="https://www.youtube.com/watch?v=OrqSOq2Q3kc" target="_blank" rel="noopener noreferrer">Not sure? Watch a short video</a>
+    <form method="dialog">
+      <button class="button button-teal" autofocus>OK</button>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
 </body>
 </html>

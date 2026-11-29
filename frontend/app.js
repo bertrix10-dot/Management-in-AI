@@ -33,16 +33,19 @@ window.addEventListener("afterprint", () => {
   });
 });
 
-// Upload box: drop a file on it, or click it to browse. Any file type is accepted.
+// Upload box: drop a file on it, or click it to browse. Only CSV files are accepted; any other file opens
+// a pop-up.
 const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("file-input");
 const fileBox = document.getElementById("file-box");
 const fileName = document.getElementById("file-name");
 const fileStatus = document.getElementById("file-status");
 const analyseButton = document.getElementById("analyse");
+const filePopup = document.getElementById("file-popup");
+const filePopupMessage = document.getElementById("file-popup-message");
 
-// The chosen file, kept for the backend step: { file, text }. Null until a file has been read.
-// "file" is the untouched original; "text" is not a faithful copy of non-text files such as .zip.
+// The chosen file, kept for the backend step: { file, text }. Null until a CSV file has been read.
+// "file" is the untouched original; "text" is the file read as UTF-8.
 let upload = null;
 let latestChoice = 0;
 
@@ -52,7 +55,23 @@ function showFile(status, failed = false) {
   fileBox.hidden = false;
 }
 
+// Pop-up for a file that can't be read. "message" is its first line, so the backend's error message can be
+// shown there later. The file is cleared as the pop-up opens, so closing it (OK or Esc) leaves nothing chosen.
+function showFilePopup(message) {
+  latestChoice++; // ignore an earlier file that is still being read
+  upload = null;
+  fileInput.value = "";
+  fileBox.hidden = true;
+  analyseButton.disabled = true;
+  filePopupMessage.textContent = message;
+  filePopup.showModal();
+}
+
 async function chooseFile(file) {
+  if (!file.name.toLowerCase().endsWith(".csv")) {
+    showFilePopup(`We can only read CSV files. "${file.name}" is a different type of file.`);
+    return;
+  }
   const choice = ++latestChoice;
   upload = null;
   analyseButton.disabled = true;
