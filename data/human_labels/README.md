@@ -1,9 +1,9 @@
 What a human found by reading the same reviews, used by eval/compare_to_humans.py.
-PROVISIONAL format (see NOTES.md). Two CSV files per review file, named after the business, e.g.
-`JACKETOWN_themes_VIEW.csv` and `JACKETOWN_patterns_VIEW.csv` for `data/reviews/JACKETOWN_all_reviews_UNTAGGED.csv`.
+PROVISIONAL format (see NOTES.md). Four CSV files per review file, named after the business and the product, e.g.
+`JACKETOWN_polo_themes.csv` `JACKETOWN_chinos_themes.csv` `JACKETOWN_polo_patterns.csv` and `JACKETOWN_chinos_patterns.csv` for `data/reviews/JACKETOWN_reviews_UNTAGGED_FV.csv`.
 Columns may be separated by `,` or `;` (Excel with European settings uses `;`); review ids inside a column are separated by `;`.
 
-**…_themes_VIEW.csv**: each theme the human found, and the reviews where it appears.
+**…_themes.csv**: each theme the human found, and the reviews where it appears.
 
 | Column       | Rules |
 |--------------|-------|
@@ -11,7 +11,7 @@ Columns may be separated by `,` or `;` (Excel with European settings uses `;`); 
 | `type`       | `problem` or `strength`. |
 | `review_ids` | The review ids where it appears, separated by `;`. |
 
-**…_patterns_VIEW.csv**: insights that come from looking at patterns across themes (used to check the lateral analysis).
+**…_patterns.csv**: insights that come from looking at patterns across themes (used to check the lateral analysis).
 
 | Column       | Rules |
 |--------------|-------|
