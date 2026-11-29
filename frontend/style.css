@@ -59,7 +59,7 @@ h1 { font-size: 34px; line-height: 1.2; }
 .file.failed strong { color: var(--red); }
 .file.failed small { display: none; }
 
-/* Step 2: key reviews */
+/* Step 2: issues and strengths */
 .findings { background: var(--navy); color: var(--white); }
 .findings .step { color: #b6c4dc; }
 .findings li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 41px; padding: 6px 12px; border-radius: 8px; background: #32507a; font-size: 14px; }
@@ -85,16 +85,22 @@ h1 { font-size: 34px; line-height: 1.2; }
 .download p { font-size: 15px; color: var(--grey); }
 .download .button { width: auto; flex-shrink: 0; padding: 0 18px; }
 
-/* Key reviews and Strategic actions: shared parts */
+/* Inner pages: shared parts */
 .wrap-narrow { max-width: 852px; padding: 37px 16px 45px; }
 .crumbs { background: var(--white); border-bottom: 1px solid var(--line); }
 .crumbs-inner { display: flex; align-items: center; gap: 34px; max-width: 852px; height: 45px; margin: 0 auto; padding: 0 16px; font-size: 14px; }
 .crumb-home { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--teal); cursor: pointer; }
 .crumb-divider { color: #a8b1c2; }
 .crumb-current { font-weight: 700; }
-.title { display: inline-block; padding: 6px 18px; border-radius: 12px; font-size: 30px; line-height: 1.3; color: var(--white); }
+/* Title row: the current page's title in a box, the other three beside it in grey. All four stay on one
+   line within the width of the cards: the text is 26px, and shrinks with the row in a narrower window
+   (cqi = 1% of the row's width). Only on very small screens, below 16px text, does the row wrap. */
+.title-row { display: flex; flex-wrap: wrap; container-type: inline-size; }
+.title, .title-link { padding: 6px 0.46em; border-radius: 12px; font-size: clamp(16px, 3.17cqi, 26px); line-height: 1.3; }
+.title { display: inline-block; color: var(--white); }
 .title-navy { background: var(--navy); }
-.title-teal { background: var(--teal); }
+.title-link { border: 0; background: none; font-family: inherit; font-weight: 700; color: var(--grey); cursor: pointer; }
+.title-link:hover { color: color-mix(in srgb, var(--grey) 65%, black); }
 .lead { margin-top: 12px; font-size: 15px; color: var(--grey); }
 .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
 .ref { margin-right: 3px; font-size: 12.5px; font-weight: 700; color: #6b7280; }
@@ -102,7 +108,7 @@ h1 { font-size: 34px; line-height: 1.2; }
 .page-buttons .button { width: auto; padding: 0 20px; }
 .button-outline { border: 1px solid var(--navy); background: var(--white); color: var(--navy); }
 
-/* Key reviews: findings */
+/* Issues, Strengths, Correlations & trends: findings */
 .legend { display: flex; gap: 15px; margin-top: 12px; font-size: 13px; }
 .key::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 2px; }
 .key-problem::before { background: var(--red); }
@@ -115,7 +121,7 @@ mark { padding: 2px 5px; border-radius: 4px; }
 .mark-problem { background: #fde4e2; color: #a52f23; }
 .mark-strength { background: #dcf0e3; color: #22613b; }
 
-/* Key reviews: smaller topics (opens and closes without JavaScript) */
+/* Issues and Strengths: smaller topics (opens and closes without JavaScript) */
 .smaller { margin-top: 16px; border: 1px dashed #c5ccd8; border-radius: 10px; background: var(--white); font-size: 14px; }
 .smaller summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 47px; padding: 8px 20px; list-style: none; font-weight: 700; cursor: pointer; }
 .smaller summary::-webkit-details-marker { display: none; }
@@ -123,7 +129,7 @@ mark { padding: 2px 5px; border-radius: 4px; }
 .smaller[open] .when-open { display: inline; }
 .smaller li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--line); }
 
-/* Key reviews: insights */
+/* Issues: insights */
 .section-title { margin-top: 28px; font-size: 20px; }
 .section-note { font-size: 14px; color: var(--grey); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
@@ -151,7 +157,7 @@ mark { padding: 2px 5px; border-radius: 4px; }
 .line-chart text { font-size: 11px; fill: #6b7280; }
 .line-chart .months { text-anchor: middle; }
 
-/* Key reviews: table */
+/* Issues: table */
 .table-wrap { margin-top: 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { height: 35px; padding: 4px 12px; text-align: center; }
@@ -160,7 +166,7 @@ thead th { height: 37px; background: #f8f9fb; }
 tbody th { font-weight: 400; }
 tbody tr { border-top: 1px solid var(--line); }
 
-/* Key reviews: needs checking */
+/* Issues and Strengths: needs checking */
 .checking { margin-top: 21px; padding: 18px 20px 24px; border: 1px solid #efb84c; border-radius: 14px; background: #fffae9; }
 .checking h2 { font-size: 16px; }
 .checking p { font-size: 13px; color: var(--grey); }
@@ -189,7 +195,7 @@ tbody tr { border-top: 1px solid var(--line); }
   .stats, .charts { grid-template-columns: 1fr; }
 }
 
-/* Printed report: the Key reviews page, then the Strategic actions page */
+/* Printed report: Issues, Strengths, Correlations & trends and Strategic actions, each on a new sheet. No Home. */
 .print-logo { display: none; }
 @page { margin: 14mm; }
 @media print {
@@ -198,10 +204,13 @@ tbody tr { border-top: 1px solid var(--line); }
   body { background: var(--white); }
   .topbar, .crumbs, .page-buttons, button, .upload, .smaller .when-closed, .smaller[open] .when-open { display: none; }
   .print-logo { display: block; height: 60px; margin-bottom: 14px; }
-  #page-home { display: none; }
-  #page-reviews, #page-actions { display: block; } /* both, whichever is showing on screen */
-  #page-actions { break-before: page; page-break-before: always; }
+  #home { display: none; }
+  #issues, #strengths, #patterns, #actions { display: block; } /* all four, whichever is showing on screen */
+  #strengths, #patterns, #actions { break-before: page; page-break-before: always; }
   .wrap-narrow { max-width: none; padding: 0; }
+  /* Only the current page's title is printed (the other three are buttons, hidden above) */
+  .title-row { display: block; }
+  .title { font-size: 26px; } /* the same size as on screen, whatever the paper width */
   /* Keep each card, box and row on one page */
   .panel, .stats, .charts, .smaller, .table-wrap, .checking, .actions-warning, li, tr { break-inside: avoid; page-break-inside: avoid; }
   /* Keep headings with what follows them */

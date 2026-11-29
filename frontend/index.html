@@ -19,7 +19,7 @@
 
   <main>
     <!-- Home -->
-    <section class="page" id="page-home">
+    <section class="page" id="home">
       <div class="wrap">
         <h1>Turn customer reviews into strategic actions</h1>
         <p class="intro">Upload your reviews, see what matters most, and get actions you can act on.</p>
@@ -47,14 +47,14 @@
 
           <section class="card findings">
             <p class="step">STEP 2</p>
-            <h2>Key reviews identified</h2>
+            <h2>Issues and strengths identified</h2>
             <ul>
               <li><span>Problem 1 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
               <li><span>Problem 2 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
               <li><span>Strength 1 · [Short label]</span> <span class="badge badge-strength">[N]</span></li>
             </ul>
             <p class="warning">⚠ [N] items need checking</p>
-            <button type="button" class="button button-white" data-go="reviews">View key reviews</button>
+            <button type="button" class="button button-white" data-go="issues">View issues</button>
           </section>
 
           <section class="card actions">
@@ -81,29 +81,33 @@
         <section class="download">
           <div>
             <h2>Download for business owners</h2>
-            <p>Save the key reviews and actions as a report.</p>
+            <p>Save the full report as a PDF.</p>
           </div>
           <button type="button" class="button button-navy" data-print>Download PDF report</button>
         </section>
       </div>
     </section>
 
-    <!-- Key reviews -->
-    <section class="page" id="page-reviews" hidden>
+    <!-- Issues -->
+    <section class="page" id="issues" hidden>
       <nav class="crumbs" aria-label="Breadcrumb">
         <div class="crumbs-inner">
           <button type="button" class="crumb-home" data-go="home">← Home</button>
           <span class="crumb-divider" aria-hidden="true">/</span>
-          <span class="crumb-current" aria-current="page">Key reviews</span>
+          <span class="crumb-current" aria-current="page">Issues</span>
         </div>
       </nav>
 
       <div class="wrap wrap-narrow">
-        <h1 class="title title-navy">Key reviews identified</h1>
-        <p class="lead">The problems and strengths that come up most, each with a checked quote from a review.</p>
+        <div class="title-row">
+          <h1 class="title title-navy">Issues</h1>
+          <button type="button" class="title-link" data-go="strengths">Strengths</button>
+          <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
+          <button type="button" class="title-link" data-go="actions">Strategic actions</button>
+        </div>
+        <p class="lead">The problems that come up most, each with a checked quote from a review.</p>
         <p class="legend">
           <span class="key key-problem">Problem</span>
-          <span class="key key-strength">Strength</span>
         </p>
 
         <article class="panel finding">
@@ -120,14 +124,6 @@
           </div>
           <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-problem">checked quote</mark> highlighted.</p>
         </article>
-        <article class="panel finding">
-          <div class="finding-head">
-            <h2>Strength 1 · [Short label]</h2>
-            <span class="badge badge-strength">[N] reviews</span>
-          </div>
-          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-strength">checked quote</mark> highlighted.</p>
-        </article>
-
         <details class="smaller">
           <summary>
             <span>+ [N] smaller topics (too few reviews for the main list)</span>
@@ -233,13 +229,121 @@
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="home">← Back to home</button>
+          <button type="button" class="button button-teal" data-go="strengths">See strengths →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Strengths -->
+    <section class="page" id="strengths" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <div class="crumbs-inner">
+          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <span class="crumb-divider" aria-hidden="true">/</span>
+          <span class="crumb-current" aria-current="page">Strengths</span>
+        </div>
+      </nav>
+
+      <div class="wrap wrap-narrow">
+        <div class="title-row">
+          <button type="button" class="title-link" data-go="issues">Issues</button>
+          <h1 class="title title-navy">Strengths</h1>
+          <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
+          <button type="button" class="title-link" data-go="actions">Strategic actions</button>
+        </div>
+        <p class="lead">The strengths that come up most, each with a checked quote from a review.</p>
+        <p class="legend">
+          <span class="key key-strength">Strength</span>
+        </p>
+
+        <article class="panel finding">
+          <div class="finding-head">
+            <h2>Strength 1 · [Short label]</h2>
+            <span class="badge badge-strength">[N] reviews</span>
+          </div>
+          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-strength">checked quote</mark> highlighted.</p>
+        </article>
+
+        <details class="smaller">
+          <summary>
+            <span>+ [N] smaller topics (too few reviews for the main list)</span>
+            <span class="when-closed">Show ▾</span>
+            <span class="when-open">Hide ▴</span>
+          </summary>
+          <ul>
+            <li>
+              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
+              <span>[N] reviews</span>
+            </li>
+            <li>
+              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
+              <span>[N] reviews</span>
+            </li>
+          </ul>
+        </details>
+
+        <section class="checking">
+          <h2>⚠ Needs checking</h2>
+          <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
+          <ul>
+            <li><span>Review [id] · placeholder finding</span> <strong>AI voters did not agree</strong></li>
+          </ul>
+        </section>
+
+        <div class="page-buttons">
+          <button type="button" class="button button-outline" data-go="issues">← Back to issues</button>
+          <button type="button" class="button button-teal" data-go="patterns">See correlations &amp; trends →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Correlations & trends -->
+    <section class="page" id="patterns" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <div class="crumbs-inner">
+          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <span class="crumb-divider" aria-hidden="true">/</span>
+          <span class="crumb-current" aria-current="page">Correlations &amp; trends</span>
+        </div>
+      </nav>
+
+      <div class="wrap wrap-narrow">
+        <div class="title-row">
+          <button type="button" class="title-link" data-go="issues">Issues</button>
+          <button type="button" class="title-link" data-go="strengths">Strengths</button>
+          <h1 class="title title-navy">Correlations &amp; trends</h1>
+          <button type="button" class="title-link" data-go="actions">Strategic actions</button>
+        </div>
+        <p class="lead">Problems and strengths linked to each other, or to a product, time period, star rating or buyer type. Linked, not caused.</p>
+        <p class="legend">
+          <span class="key key-problem">Problem</span>
+          <span class="key key-strength">Strength</span>
+        </p>
+
+        <article class="panel finding">
+          <div class="finding-head">
+            <h2>Pattern 1 · [Short label]</h2>
+            <span class="badge badge-problem">[N] reviews</span>
+          </div>
+          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-problem">checked quote</mark> highlighted.</p>
+        </article>
+        <article class="panel finding">
+          <div class="finding-head">
+            <h2>Pattern 2 · [Short label]</h2>
+            <span class="badge badge-strength">[N] reviews</span>
+          </div>
+          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-strength">checked quote</mark> highlighted.</p>
+        </article>
+
+        <div class="page-buttons">
+          <button type="button" class="button button-outline" data-go="strengths">← Back to strengths</button>
           <button type="button" class="button button-teal" data-go="actions">See strategic actions →</button>
         </div>
       </div>
     </section>
 
     <!-- Strategic actions -->
-    <section class="page" id="page-actions" hidden>
+    <section class="page" id="actions" hidden>
       <nav class="crumbs" aria-label="Breadcrumb">
         <div class="crumbs-inner">
           <button type="button" class="crumb-home" data-go="home">← Home</button>
@@ -249,7 +353,12 @@
       </nav>
 
       <div class="wrap wrap-narrow">
-        <h1 class="title title-teal">Strategic actions</h1>
+        <div class="title-row">
+          <button type="button" class="title-link" data-go="issues">Issues</button>
+          <button type="button" class="title-link" data-go="strengths">Strengths</button>
+          <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
+          <h1 class="title title-navy">Strategic actions</h1>
+        </div>
         <p class="lead">Suggested actions, in priority order. Each one names the problem it fixes or the strength it builds on, and shows a checked quote.</p>
 
         <article class="panel action-card">
@@ -274,7 +383,7 @@
           <p class="link-note">Builds on strength 1 · [Short label]</p>
         </article>
 
-        <p class="warning actions-warning">⚠ [N] actions could not be backed by checked quotes. They are listed under "Needs checking" on the Key reviews page.</p>
+        <p class="warning actions-warning">⚠ [N] actions could not be backed by checked quotes. They are listed under "Needs checking" on the Issues page.</p>
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="home">← Back to home</button>

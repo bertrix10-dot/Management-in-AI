@@ -3,12 +3,12 @@
 // So far it switches pages, reads a chosen reviews file in the browser and prints the report.
 // Nothing is sent anywhere.
 
-// Switching pages: clicking an element with data-go="name" shows the section with id="page-name".
+// Switching pages: clicking an element with data-go="name" shows the page section with id="name".
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-go]");
   if (!trigger) return;
   document.querySelectorAll(".page").forEach((page) => {
-    page.hidden = page.id !== `page-${trigger.dataset.go}`;
+    page.hidden = page.id !== trigger.dataset.go;
   });
   window.scrollTo(0, 0);
 });
