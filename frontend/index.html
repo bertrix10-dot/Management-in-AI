@@ -160,62 +160,19 @@
           </div>
         </div>
 
-        <div class="charts">
-          <div class="panel chart">
-            <h3>Reviews per problem</h3>
-            <ul class="bars">
-              <li><span class="bar-label">Problem 1</span><span class="bar-track"><span class="bar bar-1"></span><strong>[N]</strong></span></li>
-              <li><span class="bar-label">Problem 2</span><span class="bar-track"><span class="bar bar-2"></span><strong>[N]</strong></span></li>
-              <li><span class="bar-label">Problem 3</span><span class="bar-track"><span class="bar bar-3"></span><strong>[N]</strong></span></li>
-              <li><span class="bar-label">Problem 4</span><span class="bar-track"><span class="bar bar-4"></span><strong>[N]</strong></span></li>
-            </ul>
-          </div>
-          <div class="panel chart">
-            <h3>Problem 1 over time (reviews per month)</h3>
-            <!-- Placeholder shape only; the points are not data. -->
-            <svg class="line-chart" viewBox="0 0 367 150" role="img" aria-label="Placeholder line chart of Problem 1 reviews per month">
-              <g class="grid">
-                <line x1="33" y1="15" x2="365" y2="15"/>
-                <line x1="33" y1="50" x2="365" y2="50"/>
-                <line x1="33" y1="85" x2="365" y2="85"/>
-                <line class="baseline" x1="33" y1="120" x2="365" y2="120"/>
-              </g>
-              <polyline points="42,79 104,71 167,75 230,55 293,47 356,32"/>
-              <g class="dots">
-                <circle cx="42" cy="79" r="3"/>
-                <circle cx="104" cy="71" r="3"/>
-                <circle cx="167" cy="75" r="3"/>
-                <circle cx="230" cy="55" r="3"/>
-                <circle cx="293" cy="47" r="3"/>
-                <circle cx="356" cy="32" r="3"/>
-              </g>
-              <g class="axis">
-                <text x="0" y="19">[N]</text>
-                <text x="0" y="124">0</text>
-              </g>
-              <g class="axis months">
-                <text x="42" y="141">M1</text>
-                <text x="104" y="141">M2</text>
-                <text x="167" y="141">M3</text>
-                <text x="230" y="141">M4</text>
-                <text x="293" y="141">M5</text>
-                <text x="356" y="141">M6</text>
-              </g>
-            </svg>
-          </div>
+        <div class="panel chart">
+          <h3>Reviews per problem</h3>
+          <!-- Placeholder bars: their lengths are not data. -->
+          <ul class="bars">
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-1"></span><strong>[N] reviews · [share]</strong></span></li>
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-2"></span><strong>[N] reviews · [share]</strong></span></li>
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-3"></span><strong>[N] reviews · [share]</strong></span></li>
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-4"></span><strong>[N] reviews · [share]</strong></span></li>
+          </ul>
+          <p class="chart-note">Only checked findings are counted. Main themes only.</p>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th scope="col">Problems by star rating</th><th scope="col">1★</th><th scope="col">2★</th><th scope="col">3★</th><th scope="col">4★</th><th scope="col">5★</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Problem 1 · [Short label]</th><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td></tr>
-              <tr><th scope="row">Problem 2 · [Short label]</th><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td><td>[N]</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <p class="panel report-text">[Report text]</p>
 
         <section class="checking">
           <h2>⚠ Needs checking</h2>
@@ -281,6 +238,18 @@
             </li>
           </ul>
         </details>
+
+        <div class="panel chart">
+          <h3>Reviews per strength</h3>
+          <!-- Placeholder bars: their lengths are not data. -->
+          <ul class="bars bars-strength">
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-1"></span><strong>[N] reviews · [share]</strong></span></li>
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-2"></span><strong>[N] reviews · [share]</strong></span></li>
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-3"></span><strong>[N] reviews · [share]</strong></span></li>
+            <li><span class="bar-label">[Short label]</span><span class="bar-track"><span class="bar bar-4"></span><strong>[N] reviews · [share]</strong></span></li>
+          </ul>
+          <p class="chart-note">Only checked findings are counted. Main themes only.</p>
+        </div>
 
         <section class="checking">
           <h2>⚠ Needs checking</h2>
