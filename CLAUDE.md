@@ -3,6 +3,7 @@
 ## What this is
 A tool that reads a business's customer reviews, finds recurring problems and strengths, and suggests actions, with every finding linked to the reviews behind it.
 The input is the customer reviews (id, product: the product or service purchased, buyer, date, rating 1-5, comment), and the output is a custom ledger displaying all the findings in a clear and actionable manner. Main findings are shown in full; small ones are collapsed, never dropped (threshold provisional, see NOTES.md).
+Upload: CSV only. Google JSON, photos and PDFs are a next step, not to be built now. Uploaded files are analysed for that request only and never kept; a temporary file, if used, is deleted straight after.
 The ledger adapts to each finding: different kinds of findings need different details shown, and the model (through backend/llm.py) chooses which ones. It only chooses what to show; every number comes from stats.py and every quote must pass evidence.py.
 Users: business managers who need to decide what to fix first, and who must be able to check every claim.
 Ranking: problems and strengths are ranked separately, problems shown first. Within each, themes are ranked by the number of different reviews behind them; ties go to the lower average rating first.
@@ -16,7 +17,7 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn backend.main:app --reload
 pytest
-python -m eval.compare_to_humans JACKETOWN --sample 30     (calls the real model: costs money; ask first)
+python -m eval.compare_to_humans JACKETOWN --sample 30     (does not run yet: it reads deleted files, see "Test A scoring" in NOTES.md; calls the real model: costs money; ask first)
 ```
 Page: http://127.0.0.1:8000 · Health check: http://127.0.0.1:8000/health returns {"ok": true}.
 One process serves both the page and the API on port 8000. Keep it that way.
@@ -24,14 +25,14 @@ One process serves both the page and the API on port 8000. Keep it that way.
 ## Where things live
 - backend/main.py: FastAPI app, the API routes and the static frontend. The only entry point.
 - backend/llm.py: the ONLY file that calls the model. Every other module goes through it.
-- backend/pipeline.py: runs the whole pipeline for one review file; used by the web route and by eval/.
+- backend/pipeline.py: runs the whole pipeline for one review file; used by eval/. The upload address that will use it is planned (see "Upload and converter" in NOTES.md).
 - The pipeline, in order: loader.py → extract.py → evidence.py → vote.py → themes.py → stats.py → recommend.py → ledger.py.
 - backend/evidence.py: checks that each quote appears word for word in the review it cites. Runs right after extract.py, before anything is voted on or counted.
 - backend/vote.py: sends each "unsure" item to 3 voters through llm.py; only a unanimous answer resolves it.
 - backend/recommend.py: the report agent. One run over all themes: it reads a compact theme index, calls stats.py tools for detail, and returns ledger building blocks that name their sources.
 - backend/stats.py: every count, percentage and ranking, computed in Python, plus the analysis tools the report agent calls.
 - backend/ledger.py: checks the report agent's building blocks, fills every number from stats.py, and builds the page data, always with the full ranking and the flagged items. No model calls.
-- frontend/: plain HTML, CSS and JavaScript. No framework, no build step.
+- frontend/: plain HTML, CSS and JavaScript. No framework, no build step. Five pages: Home, Issues, Strengths, Correlations & trends, Strategic actions (ids issues, strengths, patterns, actions).
 - data/reviews/: review files to analyse. data/human_labels/: human-found themes and cross-theme patterns, used for evaluation.
 - eval/: scripts that measure the tool against the human labels.
 - tests/: every backend feature starts here with a failing pytest test. Frontend changes are checked by hand in the browser; report what you clicked and saw.
@@ -48,11 +49,11 @@ One process serves both the page and the API on port 8000. Keep it that way.
 
 ## What not to do
 - No new frameworks or libraries beyond requirements.txt without asking first.
-- No database. Reviews are files in data/, and results are computed per request.
+- No database. Reviews are files in data/ or arrive as uploads, and results are computed per request.
 - No features nobody asked for: no login, no user accounts, no second server.
 - Never call the model outside backend/llm.py.
 - Never send buyer names to the model or show them on the page. loader.py replaces each name with an anonymous buyer key.
-- Never hard-code analysis on the page. The page draws the report agent's blocks as they come (the adaptive ledger). The only fixed parts are the ones code always adds: the ranking, smaller themes, items needing checking, and totals.
+- Never hard-code analysis on the page. The page draws the report agent's blocks as they come (the adaptive ledger). The only fixed parts are the ones code always adds: the ranking, smaller themes, items needing checking, totals, the number boxes on Issues, and the bar charts on Issues and Strengths.
 - Never edit or delete a test to make it pass. Fix the code, or explain why the test is wrong.
 - Never read, print or commit .env, and never ask for the API key.
 
