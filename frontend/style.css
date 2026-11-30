@@ -308,3 +308,9 @@ th { background: #f8f9fb; }
 .pie-plot { display: block; width: 150px; height: 150px; margin: 8px auto; }
 .pie-plot path, .pie-plot circle { fill: var(--series); stroke: var(--white); stroke-width: 1.5; }
 .pie-legend { flex-direction: column; gap: 3px; }
+
+/* Rating impact line on each topic card (numbers from stats.py) */
+.impact { margin: 4px 0 12px; font-size: 15px; color: var(--navy); }
+.impact-problem strong { color: var(--red); }
+.impact-strength strong { color: var(--green); }
+.impact-note { margin: 0 0 12px; font-size: 14px; font-style: italic; color: var(--grey); }

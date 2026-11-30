@@ -418,7 +418,7 @@ function themeCard(entry) {
   const card = el("article", "panel finding");
   const head = el("div", "finding-head");
   head.append(el("h2", "", themeName(entry)), el("span", `badge badge-${entry.kind}`, plural(entry.review_count, "review")));
-  card.append(head);
+  card.append(head, impactLine(entry));
   [...new Set(entry.quotes.map((q) => q.review_id))].forEach((id) => {
     const own = entry.quotes.filter((q) => q.review_id === id);
     const line = el("p", "review-line");
@@ -435,6 +435,16 @@ function themeCard(entry) {
   return card;
 }
 
+// Rating impact (computed in stats.py): how much this topic is associated with the average rating.
+function impactLine(entry) {
+  const line = el("p", `impact impact-${entry.kind}`);
+  line.append(el("strong", "", entry.impact_text));
+  if (entry.others_average) {
+    line.append(` · average ${entry.average_rating}★ vs ${entry.others_average}★ for the other reviews`);
+  }
+  return line;
+}
+
 function smallerTopic(entry) {
   const item = el("li");
   const text = el("span");
@@ -443,7 +453,7 @@ function smallerTopic(entry) {
     text.append(reviewLink(q.review_id, [q.quote]), ` “${q.quote}”`);
     if (q.resolved_by_vote) text.append(voteTag());
   });
-  item.append(text, el("span", "", plural(entry.review_count, "review")));
+  item.append(text, el("span", "", `${plural(entry.review_count, "review")} · ${entry.impact_text}`));
   return item;
 }
 
@@ -470,6 +480,8 @@ function drawKindPage(page, kind, results) {
     ranked.filter((entry) => entry.main).map(themeCard),
     `No ${kind} is mentioned in enough reviews for the main list.`,
   );
+  const note = results.totals.impact_note;
+  if (note) byId(`${page}-cards`).prepend(el("p", "impact-note", note));
 
   const smaller = byId(`${page}-smaller`);
   const count = results.totals[kind === "problem" ? "smaller_problems" : "smaller_strengths"];

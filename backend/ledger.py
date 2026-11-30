@@ -832,6 +832,7 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
         "smaller_strengths": sum(not entry["main"] for entry in ranking["strengths"]),
         "needs_checking": len(flagged),
         "failed_actions": sum(b["type"] == "flagged_block" and b["page"] == "actions" for b in report),
+        "impact_note": SMALL_FILE_NOTE if len(ctx.reviews_by_id) < SMALL_FILE_REVIEWS else "",
     }
     return {
         "totals": totals,
@@ -868,6 +869,17 @@ def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: lis
 
 
 RANKING_QUOTES = 2  # checked quotes code attaches to each ranked theme
+SMALL_FILE_REVIEWS = 30  # PROVISIONAL (NOTES.md): below this, rating impacts are flagged as rough estimates
+SMALL_FILE_NOTE = "Based on fewer than 30 reviews: the rating impacts are rough estimates."
+
+
+def impact_text(s: stats.ThemeStats) -> str:
+    """A theme's rating impact in words. "Associated with", never "costs": it is a link, not a proven cause."""
+    if s.impact < 0.005:  # shows as 0.00 or below
+        return f"mentioned, but not linked to {'lower' if s.theme.kind == 'problem' else 'higher'} ratings"
+    if s.theme.kind == "problem":
+        return f"associated with {s.impact:.2f}★ off your average rating"
+    return f"associated with +{s.impact:.2f}★ on your average rating"
 
 
 def _theme_quotes(theme: Theme) -> list[dict]:
@@ -899,6 +911,9 @@ def _ranking_section(ctx: Context) -> dict:
             "main": main,
             "resolved_by_vote": sum(1 for o in s.theme.observations if o.status == "resolved_by_vote"),
             "quotes": _theme_quotes(s.theme),
+            # Rating impact, the ranking key (CLAUDE.md "Ranking"), in words for the card.
+            "impact_text": impact_text(s),
+            "others_average": "" if s.others_average is None else format_value("average_rating", s.others_average),
         }
 
     # main: the top themes that are big enough are cards; the rest go under "More topics" (stats.main_flags).

@@ -20,6 +20,14 @@ class ThemeStats:
     review_count: int
     average_rating: float  # each review counted once
     share: float  # review_count / all reviews in the file, from 0 to 1
+    # Rating impact (CLAUDE.md "Ranking"): the theme's share of reviews x how much lower (problems) or higher
+    # (strengths) its reviews are rated than the other reviews, with that gap counting less for small groups.
+    # In stars on the average rating; 0 or below means "mentioned, but not linked to lower (higher) ratings".
+    impact: float = 0.0
+    others_average: float | None = None  # average rating of the reviews that do not mention the theme
+
+
+IMPACT_SHRINK = 5  # PROVISIONAL (NOTES.md): the gap counts n / (n + 5): 3 reviews -> 38%, 12 -> 71%, 60 -> 92%
 
 
 @dataclass(frozen=True)
@@ -34,24 +42,37 @@ def theme_stats(theme: Theme, reviews_by_id: Mapping[str, Review]) -> ThemeStats
     if not review_ids:
         return None
     ratings = [reviews_by_id[review_id].rating for review_id in review_ids]
+    average = sum(ratings) / len(ratings)
+    in_theme = set(review_ids)
+    others = [review.rating for review_id, review in reviews_by_id.items() if review_id not in in_theme]
+    others_average = sum(others) / len(others) if others else None
+    share = len(review_ids) / len(reviews_by_id)
+    gap = 0.0 if others_average is None else others_average - average  # how much lower its reviews are rated
+    if theme.kind == "strength":
+        gap = -gap  # for a strength: how much higher
+    weight = len(review_ids) / (len(review_ids) + IMPACT_SHRINK)  # small groups count less
     return ThemeStats(
         theme=theme,
         review_ids=review_ids,
         review_count=len(review_ids),
-        average_rating=sum(ratings) / len(ratings),
-        share=len(review_ids) / len(reviews_by_id),
+        average_rating=average,
+        share=share,
+        impact=share * gap * weight,
+        others_average=others_average,
     )
 
 
 def rank_themes(themes: Iterable[Theme], reviews_by_id: Mapping[str, Review]) -> Ranking:
-    """Problems and strengths ranked separately: most reviews first, then lower average rating, then name."""
+    """Problems and strengths ranked separately, by rating impact; ties: more reviews, then lower average rating,
+    then name (CLAUDE.md "Ranking")."""
     ranking = Ranking()
     for theme in themes:
         stats = theme_stats(theme, reviews_by_id)
         if stats is not None:
             (ranking.problems if theme.kind == "problem" else ranking.strengths).append(stats)
     for ranked in (ranking.problems, ranking.strengths):
-        ranked.sort(key=lambda s: (-s.review_count, s.average_rating, s.theme.name))
+        # Rating impact first; ties: more reviews, then the lower average rating, then the name (a stable order).
+        ranked.sort(key=lambda s: (-round(s.impact, 9), -s.review_count, s.average_rating, s.theme.name))
     return ranking
 
 

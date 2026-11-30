@@ -6,7 +6,7 @@ The input is the customer reviews (id, product: the product or service purchased
 Upload: CSV only. Google JSON, photos and PDFs are a next step, not to be built now. Uploaded files are analysed for that request only and never kept; a temporary file, if used, is deleted straight after.
 The ledger adapts to each finding: different kinds of findings need different details shown, and the model (through backend/llm.py) chooses which ones. It only chooses what to show; every number comes from stats.py and every quote must pass evidence.py.
 Users: business managers who need to decide what to fix first, and who must be able to check every claim.
-Ranking: problems and strengths are ranked separately, problems shown first. Within each, themes are ranked by the number of different reviews behind them; ties go to the lower average rating first. Actions are ordered by code, by the rank of the highest-ranked theme each one addresses (problems before strengths); the model never orders them.
+Ranking: problems and strengths are ranked separately, problems shown first. Within each, themes are ranked by rating impact (stats.py: share of reviews × rating gap to the other reviews, with small themes scaled down; see NOTES.md); ties go to more different reviews, then the lower average rating. Actions are ordered by code, by the rank of the highest-ranked theme each one addresses (problems before strengths); the model never orders them.
 Success: eval/compare_to_humans.py shows at least 80% recall against the human labels. A human-labelled theme counts as found if a tool theme cites at least half of its review ids.
 
 ## How to run it

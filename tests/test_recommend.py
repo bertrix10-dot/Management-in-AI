@@ -246,3 +246,10 @@ def test_agent_is_told_to_keep_the_ledger_short_and_use_pies():
     assert "at most 6 insights" in INSTRUCTIONS
     assert "at most 8 rows" in INSTRUCTIONS
     assert "pie_chart" in INSTRUCTIONS
+
+
+def test_theme_index_is_ranked_by_rating_impact_and_shows_it():
+    index = theme_index(THEMES, REVIEWS)
+
+    assert "ranked by rating impact" in index
+    assert "associated with 0.64★ off your average rating" in index  # Price

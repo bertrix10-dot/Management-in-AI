@@ -494,7 +494,8 @@ def test_page_data_has_the_reviews_it_refers_to_without_buyers():
     page = build_ledger([], CTX)
 
     assert page["totals"] == {
-        "reviews_analysed": 5, "smaller_problems": 2, "smaller_strengths": 1, "needs_checking": 2, "failed_actions": 0
+        "reviews_analysed": 5, "smaller_problems": 2, "smaller_strengths": 1, "needs_checking": 2, "failed_actions": 0,
+        "impact_note": "Based on fewer than 30 reviews: the rating impacts are rough estimates.",
     }
     assert page["reviews"]["R1"] == {"product": "Jacket", "date": "2026-03-02", "rating": 1, "comment": "x"}
     assert "buyer_key" not in page["reviews"]["R1"]
@@ -731,6 +732,7 @@ def test_totals_count_smaller_topics_items_to_check_and_failed_actions():
         "smaller_strengths": 1,  # Comfort
         "needs_checking": 2,  # "lost it" and the quote that never matched
         "failed_actions": 2,
+        "impact_note": "Based on fewer than 30 reviews: the rating impacts are rough estimates.",  # 5 reviews
     }
 
 
@@ -1050,3 +1052,35 @@ def test_rejected_pattern_message_shows_the_figures():
 
     assert "25% of reviews mentioning Late delivery vs 25% of other reviews" in message
     assert "more common in reviews" not in message
+
+
+# --- rating impact on the cards ------------------------------------------------------------------------------
+
+
+def test_cards_show_the_rating_impact_in_words_and_the_comparison():
+    # Price: R1, R2, R5 rated 1, 2, 2 (average 1.67); the other reviews R3, R4 rated 5 and 4 (average 4.5).
+    # Impact: share 3/5 x gap 2.83 x weight 3/8 = 0.64 stars.
+    page = build_ledger([], CTX)
+
+    price = page["ranking"]["problems"][0]
+    assert price["impact_text"] == "associated with 0.64★ off your average rating"
+    assert price["others_average"] == "4.5"
+    comfort = page["ranking"]["strengths"][0]
+    assert comfort["impact_text"] == "associated with +0.32★ on your average rating"
+
+
+def test_problem_not_linked_to_lower_ratings_says_so():
+    reviews = {f"R{i}": review(f"R{i}", "Jacket", "", "2026-03-02", 5 if i <= 3 else 2) for i in range(1, 7)}
+    themes = [Theme("Tight but fine", "problem", tuple(obs(f"R{i}", "x") for i in range(1, 4)))]
+
+    entry = build_ledger([], Context(themes=themes, reviews_by_id=reviews))["ranking"]["problems"][0]
+
+    assert entry["impact_text"] == "mentioned, but not linked to lower ratings"
+
+
+def test_small_files_get_a_note_that_impacts_are_rough():
+    assert build_ledger([], CTX)["totals"]["impact_note"] == (
+        "Based on fewer than 30 reviews: the rating impacts are rough estimates."
+    )
+    big = {f"R{i:02}": review(f"R{i:02}", "Jacket", "", "2026-03-02", 3) for i in range(30)}
+    assert build_ledger([], Context(themes=[], reviews_by_id=big))["totals"]["impact_note"] == ""

@@ -228,7 +228,7 @@ def theme_index(themes: Sequence[Theme], reviews_by_id: Mapping[str, Review], fl
     ranking = stats.rank_themes(themes, reviews_by_id)
     shown = 0
     for title, ranked in (("Problems", ranking.problems), ("Strengths", ranking.strengths)):
-        lines += ["", f"{title}, ranked (most reviews first):"]
+        lines += ["", f"{title}, ranked by rating impact (how many reviews x how much lower or higher they are rated):"]
         for rank, (s, main) in enumerate(zip(ranked, stats.main_flags(ranked)), 1):
             shown += 1
             line = f'{rank}. "{s.theme.name}": {s.review_count} reviews'
@@ -237,7 +237,7 @@ def theme_index(themes: Sequence[Theme], reviews_by_id: Mapping[str, Review], fl
                 continue
             lines.append(
                 f"{line} ({ledger.format_value('share', s.share)}), average rating "
-                f"{ledger.format_value('average_rating', s.average_rating)}, {'main list' if main else 'collapsed (more topics)'}"
+                f"{ledger.format_value('average_rating', s.average_rating)}, {'main list' if main else 'collapsed (more topics)'}, {ledger.impact_text(s)}"
             )
             examples = [o for o in s.theme.observations if o.status in COUNTED_STATUSES][:INDEX_QUOTES]
             lines.append("   e.g. " + "; ".join(f'"{o.quote}" ({o.review_id})' for o in examples))

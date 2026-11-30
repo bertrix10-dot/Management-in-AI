@@ -139,3 +139,80 @@ def test_main_list_is_at_most_the_top_five():
 
 def test_main_list_still_needs_the_threshold():
     assert main_flags([stats_with(10, 0.5), stats_with(2, 0.5)]) == [True, False]
+
+
+# --- rating impact: how many reviews x how much lower they are rated (CLAUDE.md "Ranking") ------------------
+
+
+def reviews_with(ratings):
+    """{"R001": rating, ...} from a list of ratings, in order."""
+    return make_reviews({f"R{i:03}": rating for i, rating in enumerate(ratings, 1)})
+
+
+def ids(first, last):
+    return [f"R{i:03}" for i in range(first, last + 1)]
+
+
+def test_rating_impact_is_share_times_the_gap_weighted_for_small_groups():
+    # 10 reviews: 4 mention the problem and give 3 stars, the other 6 give 5 stars.
+    reviews = reviews_with([3] * 4 + [5] * 6)
+    stats = theme_stats(theme("Sizing", *[obs(i) for i in ids(1, 4)]), reviews)
+
+    assert stats.others_average == pytest.approx(5.0)
+    # gap 5 - 3 = 2, weighted by 4 / (4 + 5); share 4 / 10.
+    assert stats.impact == pytest.approx(0.4 * 2 * 4 / 9)
+
+
+def test_a_severe_problem_outranks_a_more_frequent_mild_one():
+    # 100 reviews: "runs tight" in 20 rated 4, "zip breaks" in 12 rated 1, the other 68 rated 5.
+    reviews = reviews_with([4] * 20 + [1] * 12 + [5] * 68)
+    tight = theme("Runs tight", *[obs(i) for i in ids(1, 20)])
+    zip_breaks = theme("Zip breaks", *[obs(i) for i in ids(21, 32)])
+
+    ranking = rank_themes([tight, zip_breaks], reviews)
+
+    assert [s.theme.name for s in ranking.problems] == ["Zip breaks", "Runs tight"]
+
+
+def test_a_tiny_angry_group_does_not_outrank_a_big_problem():
+    # 200 reviews: 3 rated 1 mention "A", 60 rated 4 mention "B", the other 137 rated 5.
+    reviews = reviews_with([1] * 3 + [4] * 60 + [5] * 137)
+    a = theme("A", *[obs(i) for i in ids(1, 3)])
+    b = theme("B", *[obs(i) for i in ids(4, 63)])
+
+    assert [s.theme.name for s in rank_themes([a, b], reviews).problems] == ["B", "A"]
+
+
+def test_one_review_against_many_happy_ones_has_a_small_impact():
+    # The worry: 1 review at 1 star, 60 others at 5 stars. Share 1/61 keeps it small.
+    reviews = reviews_with([1] + [5] * 60)
+    stats = theme_stats(theme("Broken", obs("R001")), reviews)
+
+    assert stats.impact == pytest.approx((1 / 61) * 4 * 1 / 6)
+    assert stats.impact < 0.02
+
+
+def test_problem_mentioned_in_happy_reviews_has_no_positive_impact_and_sinks():
+    reviews = reviews_with([5] * 5 + [2] * 5)
+    tolerated = theme("Tight but fine", *[obs(i) for i in ids(1, 5)])  # mentioned only in 5-star reviews
+    real = theme("Late", *[obs(i) for i in ids(6, 8)])
+
+    ranking = rank_themes([tolerated, real], reviews)
+
+    assert ranking.problems[-1].theme.name == "Tight but fine"
+    assert ranking.problems[-1].impact < 0
+
+
+def test_strength_impact_is_positive_when_its_reviews_are_rated_higher():
+    reviews = reviews_with([5] * 4 + [2] * 6)
+    stats = theme_stats(theme("Warm", *[obs(i, "strength") for i in ids(1, 4)], kind="strength"), reviews)
+
+    assert stats.impact == pytest.approx(0.4 * 3 * 4 / 9)
+
+
+def test_equal_impact_goes_to_more_reviews():
+    # Two reviews, both rated 1: no gap anywhere, so the theme in more reviews comes first.
+    reviews = reviews_with([1, 1])
+    ranking = rank_themes([theme("One", obs("R001")), theme("Both", obs("R001"), obs("R002"))], reviews)
+
+    assert [s.theme.name for s in ranking.problems] == ["Both", "One"]
