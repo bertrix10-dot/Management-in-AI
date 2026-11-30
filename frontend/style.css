@@ -81,6 +81,19 @@ h1 { font-size: 34px; line-height: 1.2; }
 .popup .button { margin-top: 18px; }
 .popup :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
+/* The review pop-up: the same shape with a navy band, as it is not an error. */
+.popup-review h2 { background: var(--navy); }
+.popup .review-about { font-size: 12.5px; color: var(--grey); }
+.review-text { white-space: pre-wrap; }
+
+/* Step 1: rows that could not be read, and the wait while the analysis runs */
+.file small[hidden] { display: none; }
+.skipped { max-height: 170px; margin-bottom: 14px; padding: 9px 14px; overflow: auto; border: 1px solid #efb84c; border-radius: 10px; background: #fffae9; font-size: 12.5px; }
+.skipped h3 { margin-bottom: 4px; font-size: 13px; }
+.waiting { margin-top: 10px; font-size: 13px; color: var(--grey); }
+.dropzone.busy { opacity: 0.45; cursor: not-allowed; }
+.card-empty { font-size: 14px; }
+
 /* Step 2: issues and strengths */
 .findings { background: var(--navy); color: var(--white); }
 .findings .step { color: #b6c4dc; }
@@ -174,6 +187,74 @@ mark { padding: 2px 5px; border-radius: 4px; }
 .link-note { margin-top: 24px; padding: 7px 13px; border-radius: 8px; background: var(--background); font-size: 13px; font-weight: 700; }
 .actions-warning { margin-top: 18px; padding: 7px 12px; font-size: 13px; }
 
+/* Results: shared parts */
+.empty { margin-top: 18px; padding: 18px 21px; font-size: 14px; color: var(--grey); }
+p.nothing { color: var(--grey); }
+.cards > .nothing { margin-top: 16px; font-size: 14px; }
+.review-id { padding: 0; border: 0; background: none; font-family: inherit; color: var(--teal); text-decoration: underline; overflow-wrap: anywhere; cursor: pointer; }
+.refs { margin-top: 6px; font-size: 12.5px; color: var(--grey); }
+.review-line, .quote, .finding p, .action-card p, .report, .checking li, .smaller li { overflow-wrap: anywhere; }
+.finding > p + p, .finding > p + blockquote { margin-top: 8px; }
+.mark-quote { background: #fdf0c8; color: inherit; }
+.vote-tag { display: inline-block; margin-left: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--background); font-size: 11.5px; font-weight: 700; color: var(--grey); }
+.vote-note { font-size: 12.5px; color: var(--grey); }
+.quote { margin-top: 8px; padding: 6px 8px; border-left: 3px solid var(--teal); border-radius: 3px; background: #f8f9fb; }
+.quote-theme { margin-left: 6px; font-size: 12px; color: var(--grey); }
+.covers { margin-top: 4px; font-size: 12px; color: var(--grey); }
+
+/* Results: the report agent's blocks */
+.block + .block, .block + .nothing { margin-top: 18px; }
+.block-heading { font-size: 16px; }
+.block-title { font-size: 14px; }
+.block-highlight { padding: 10px 12px; border-left: 3px solid var(--teal); border-radius: 3px; background: #eaf4f2; }
+.block-stat { padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.stat-value { font-size: 29px; font-weight: 700; line-height: 1.3; }
+.stat-label { font-size: 13px; }
+.block-flagged { padding: 8px 12px; border: 1px solid #efb84c; border-radius: 8px; background: #fffae9; }
+.block-flagged strong { color: #b95c0a; }
+/* A table that is too wide scrolls sideways rather than splitting words or dates. */
+.table-scroll { margin-top: 8px; overflow-x: auto; overflow-wrap: normal; }
+.chart th, .chart td { white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: #f8f9fb; }
+.table-note { margin-top: 4px; font-size: 12px; color: var(--grey); }
+
+/* Charts. Each series has one colour, used by its legend, bars, lines and points. */
+.series-0 { --series: var(--navy); }
+.series-1 { --series: var(--teal); }
+.series-2 { --series: var(--red); }
+.series-3 { --series: var(--green); }
+.series-4 { --series: #b95c0a; }
+.series-5 { --series: #a8b1c2; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; }
+.chart-legend li::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 2px; background: var(--series); }
+.bar-group { display: grid; grid-template-columns: minmax(80px, 28%) 1fr; gap: 8px; align-items: center; margin-top: 10px; font-size: 12px; }
+.bar-name { color: var(--grey); overflow-wrap: anywhere; }
+.bar-row { display: flex; align-items: center; gap: 8px; }
+.bar-row + .bar-row { margin-top: 3px; }
+.bar-track { position: relative; flex: 1; height: 16px; }
+.bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--series); }
+.bar-zero { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #6b7280; }
+.bar-value { min-width: 74px; white-space: nowrap; }
+.line-plot { display: block; width: 100%; margin-top: 8px; }
+.line-plot .baseline { stroke: #cbd2de; }
+.line-plot .segment { stroke: var(--series); stroke-width: 2; }
+.line-plot circle { fill: var(--series); }
+.line-x { display: grid; font-size: 11px; color: var(--grey); text-align: center; }
+.line-x span { white-space: nowrap; }
+
+/* Correlations & trends, and Strategic actions */
+.pattern-group { margin-bottom: 8px; font-size: 13px; color: var(--grey); }
+.grade { display: inline-block; margin-right: 6px; padding: 0 9px; border: 1px solid var(--navy); border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--navy); }
+.grade-strong { background: var(--navy); color: var(--white); }
+.comparison { font-weight: 700; }
+.evidence { font-size: 12.5px; color: var(--grey); }
+.badge-checking { background: #b95c0a; }
+.action-flagged { border-color: #efb84c; background: #fffae9; }
+.action-flagged p { margin-top: 8px; }
+.link-note + .link-note { margin-top: 8px; }
+
 /* Narrow screens: stack everything */
 @media screen and (max-width: 860px) {
   .steps { grid-template-columns: 1fr; }
@@ -189,7 +270,16 @@ mark { padding: 2px 5px; border-radius: 4px; }
   /* Without this, browsers drop background colours, and the white text on them disappears. */
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: var(--white); }
-  .topbar, .crumbs, .page-buttons, button, .upload, .popup, .smaller .when-closed, .smaller[open] .when-open { display: none; }
+  .topbar, .crumbs, .page-buttons, button:not(.review-id), .upload, .popup, .smaller .when-closed, .smaller[open] .when-open { display: none; }
+  /* Review ids stay in the report, as plain text; wide tables are shown in full. */
+  .review-id { color: var(--navy); text-decoration: none; }
+  .table-scroll { overflow: visible; }
+  table { font-size: 11px; }
+  /* Paper cannot scroll: wide tables wrap instead. */
+  .table-scroll { overflow-wrap: anywhere; }
+  .chart th, .chart td { padding: 4px 5px; white-space: normal; }
+  .quote, .block-stat, .block-flagged, .bar-group, tr { break-inside: avoid; page-break-inside: avoid; }
+  .block-heading, .block-title, .chart-legend { break-after: avoid; page-break-after: avoid; }
   .print-logo { display: block; height: 60px; margin-bottom: 14px; }
   #home { display: none; }
   #issues, #strengths, #patterns, #actions { display: block; } /* all four, whichever is showing on screen */

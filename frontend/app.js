@@ -1,7 +1,5 @@
-// Page logic: sends reviews to the API and draws the ledger from its building blocks (text, quotes, charts,
-// tables), with evidence links, "resolved by vote" marks and flagged findings.
-// So far it switches pages, reads a chosen reviews file in the browser and prints the report.
-// Nothing is sent anywhere.
+// Page logic: switches pages, takes the review file, sends it to the backend (POST /api/analyze) and prints
+// the report. render.js draws the answer. The page must be opened through the server, not as a file.
 
 // Switching pages: clicking an element with data-go="name" shows the page section with id="name".
 document.addEventListener("click", (event) => {
@@ -43,11 +41,14 @@ const fileStatus = document.getElementById("file-status");
 const analyseButton = document.getElementById("analyse");
 const filePopup = document.getElementById("file-popup");
 const filePopupMessage = document.getElementById("file-popup-message");
+const filePopupTitle = document.getElementById("file-popup-title");
+const filePopupHelp = document.getElementById("file-popup-help");
+const waiting = document.getElementById("waiting");
 
-// The chosen file, kept for the backend step: { file, text }. Null until a CSV file has been read.
-// "file" is the untouched original; "text" is the file read as UTF-8.
+// The chosen file, ready to send: { file }. Null until a CSV file has been read.
 let upload = null;
 let latestChoice = 0;
+let busy = false; // true while an analysis is running: no second request and no new file
 
 function showFile(status, failed = false) {
   fileStatus.textContent = status;
@@ -55,19 +56,32 @@ function showFile(status, failed = false) {
   fileBox.hidden = false;
 }
 
-// Pop-up for a file that can't be read. "message" is its first line, so the backend's error message can be
-// shown there later. The file is cleared as the pop-up opens, so closing it (OK or Esc) leaves nothing chosen.
+// Pop-up for a file that can't be read. "message" is its first line: ours, or the backend's error message.
+// The file is cleared as the pop-up opens, so closing it (OK or Esc) leaves nothing chosen.
 function showFilePopup(message) {
   latestChoice++; // ignore an earlier file that is still being read
   upload = null;
   fileInput.value = "";
   fileBox.hidden = true;
   analyseButton.disabled = true;
+  hideUploadResult();
+  filePopupTitle.textContent = "This file can't be read";
   filePopupMessage.textContent = message;
+  filePopupHelp.hidden = false;
+  filePopup.showModal();
+}
+
+// The same pop-up for a problem that is not the file's: its own title, no CSV steps, and the file stays chosen
+// so the manager can try again.
+function showRunError(message) {
+  filePopupTitle.textContent = "The analysis couldn't run";
+  filePopupMessage.textContent = message;
+  filePopupHelp.hidden = true;
   filePopup.showModal();
 }
 
 async function chooseFile(file) {
+  if (busy) return;
   if (!file.name.toLowerCase().endsWith(".csv")) {
     showFilePopup(`We can only read CSV files. "${file.name}" is a different type of file.`);
     return;
@@ -75,22 +89,79 @@ async function chooseFile(file) {
   const choice = ++latestChoice;
   upload = null;
   analyseButton.disabled = true;
+  hideUploadResult();
   fileName.textContent = file.name;
   showFile("Reading…");
 
-  let text;
   try {
-    text = await file.text();
+    await file.text(); // checks that the browser can read it
   } catch {
     if (choice === latestChoice) showFile("Could not read", true);
     return;
   }
   if (choice !== latestChoice) return; // a newer file was chosen while this one was being read
 
-  upload = { file, text };
+  upload = { file };
   showFile("Ready");
   analyseButton.disabled = false;
 }
+
+// Analysis: sends the chosen file to the backend and hands the answer to render.js.
+const RUN_ERRORS = {
+  unreachable:
+    "The page could not reach the server. Check that it is running, open the page at http://127.0.0.1:8000 and try again. Your file is still selected.",
+  unavailable: "The analysis service is not available right now. Your file is still selected, so you can try again.",
+  unknown: "Something went wrong during the analysis. Your file is still selected, so you can try again.",
+  display: "The results could not be shown. Your file is still selected, so you can try again.",
+};
+
+function setBusy(on) {
+  busy = on;
+  fileInput.disabled = on;
+  dropzone.classList.toggle("busy", on);
+  analyseButton.disabled = on || !upload;
+  analyseButton.textContent = on ? "Analysing…" : "Analyse reviews";
+  waiting.hidden = !on;
+}
+
+async function analyse() {
+  if (busy || !upload) return;
+  const { file } = upload;
+  setBusy(true);
+  clearResults();
+  showFile("Analysing…");
+
+  let response = null;
+  let answer = null;
+  try {
+    response = await fetch(`/api/analyze?filename=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+    answer = await response.json().catch(() => null);
+  } catch {
+    // no reply at all: "response" stays null
+  }
+  setBusy(false);
+  showFile("Ready");
+
+  if (response?.ok && answer?.page) {
+    try {
+      renderResults(answer);
+      showFile("Done");
+    } catch (error) {
+      console.error(error);
+      clearResults();
+      showRunError(RUN_ERRORS.display);
+    }
+  } else if (!response) {
+    showRunError(RUN_ERRORS.unreachable);
+  } else if ((response.status === 400 || response.status === 413) && typeof answer?.error === "string") {
+    showFilePopup(answer.error); // the file's fault: the backend says what is wrong with it
+  } else {
+    // Not the file's fault. The backend's wording is technical, so it is not shown.
+    showRunError(response.status === 503 ? RUN_ERRORS.unavailable : RUN_ERRORS.unknown);
+  }
+}
+
+analyseButton.addEventListener("click", analyse);
 
 fileInput.addEventListener("change", () => {
   if (fileInput.files.length) chooseFile(fileInput.files[0]);
@@ -99,6 +170,7 @@ fileInput.addEventListener("change", () => {
 
 dropzone.addEventListener("dragover", (event) => {
   event.preventDefault();
+  if (busy) return;
   dropzone.classList.add("dragging");
 });
 dropzone.addEventListener("dragleave", (event) => {
