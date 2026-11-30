@@ -328,13 +328,16 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
             _fill_empty_months(groups)
         for points in groups.values():
             points.sort(key=lambda point: str(point[0]))
+    names = sorted(groups)
     return {
         "type": block["type"],
         "title": title,
         "x": x,
         "y": y,
         "y_unit": _unit(y),
-        "series": [{"name": name, "points": groups[name]} for name in sorted(groups)],
+        "series": [{"name": name, "points": groups[name]} for name in names],
+        # Ready-to-show text for every value, in the same order as each series' points: the page never calculates.
+        "labels": [[format_value(y, point[1]) for point in groups[name]] for name in names],
         "total_rows": table.total_rows,
     }
 
@@ -508,9 +511,25 @@ def check_blocks(blocks: Any, ctx: Context) -> list[str]:
     return messages
 
 
+def _in_priority_order(report: list[dict]) -> list[dict]:
+    """The report with the actions page in priority order, decided by code, never by the agent: by the
+    highest-ranked theme each action addresses (problems before strengths, as everywhere), ties by title;
+    failed actions last. Blocks on other pages keep their places."""
+
+    def priority(block: dict) -> tuple:
+        if block["type"] != "action":
+            return (1,)
+        top = block["addresses"][0]  # _action puts the highest-ranked theme first
+        return (0, top["kind"] != "problem", top["rank"], block["title"].casefold())
+
+    actions = iter(sorted((block for block in report if block["page"] == "actions"), key=priority))
+    return [next(actions) if block["page"] == "actions" else block for block in report]
+
+
 def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
-    """Page data: the agent's report (failing blocks replaced by a flagged notice), the full ranking and
-    the flagged items. The ranking and the flagged items are always added; the agent cannot remove them."""
+    """Page data: the agent's report (failing blocks replaced by a flagged notice, actions in priority order), the
+    full ranking and the flagged items. The ranking and the flagged items are always added; the agent cannot
+    remove them."""
     report = []
     for block in blocks:
         rendered, errors = render_block(block, ctx)
@@ -523,6 +542,7 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
                 "errors": errors,  # technical, for the team
                 "page": page_of(block) or "issues",  # a block with no valid page still has somewhere to go
             })
+    report = _in_priority_order(report)
     # Cross-analysis findings, strongest first (code decides the order): for the patterns page and the home summary.
     patterns = sorted(
         (
@@ -533,8 +553,15 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
         key=lambda p: (p["grade"] != "strong", -p["support"]),
     )
     ranking, flagged = _ranking_section(ctx), _flagged_section(ctx)
+    totals = {
+        "reviews_analysed": len(ctx.reviews_by_id),
+        "smaller_problems": sum(not entry["main"] for entry in ranking["problems"]),
+        "smaller_strengths": sum(not entry["main"] for entry in ranking["strengths"]),
+        "needs_checking": len(flagged),
+        "failed_actions": sum(b["type"] == "flagged_block" and b["page"] == "actions" for b in report),
+    }
     return {
-        "totals": {"reviews_analysed": len(ctx.reviews_by_id)},
+        "totals": totals,
         "report": report,
         "patterns": patterns,
         "ranking": ranking,
@@ -566,11 +593,29 @@ def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: lis
     }
 
 
+RANKING_QUOTES = 2  # checked quotes code attaches to each ranked theme
+
+
+def _theme_quotes(theme: Theme) -> list[dict]:
+    """Up to RANKING_QUOTES counted quotes for a theme: one per review first (in review id order), then a second
+    quote from the same review if there is room. The same quote is never shown twice."""
+    unique = {(o.review_id, o.quote): o for o in theme.observations if o.status in COUNTED_STATUSES}
+    counted = sorted(unique.values(), key=lambda o: o.review_id)
+    first: dict[str, Observation] = {}
+    for o in counted:
+        first.setdefault(o.review_id, o)
+    chosen = [*first.values(), *(o for o in counted if first[o.review_id] is not o)][:RANKING_QUOTES]
+    return [
+        {"review_id": o.review_id, "quote": o.quote, "resolved_by_vote": o.status == "resolved_by_vote"} for o in chosen
+    ]
+
+
 def _ranking_section(ctx: Context) -> dict:
     ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
 
-    def entry(s: stats.ThemeStats) -> dict:
+    def entry(rank: int, s: stats.ThemeStats) -> dict:
         return {
+            "rank": rank,  # place among themes of the same kind, from 1; the same number actions show
             "theme": s.theme.name,
             "kind": s.theme.kind,
             "review_count": s.review_count,
@@ -579,9 +624,13 @@ def _ranking_section(ctx: Context) -> dict:
             "review_ids": list(s.review_ids),
             "main": stats.is_main(s),
             "resolved_by_vote": sum(1 for o in s.theme.observations if o.status == "resolved_by_vote"),
+            "quotes": _theme_quotes(s.theme),
         }
 
-    return {"problems": [entry(s) for s in ranking.problems], "strengths": [entry(s) for s in ranking.strengths]}
+    return {
+        "problems": [entry(rank, s) for rank, s in enumerate(ranking.problems, 1)],
+        "strengths": [entry(rank, s) for rank, s in enumerate(ranking.strengths, 1)],
+    }
 
 
 def _flagged_section(ctx: Context) -> list[dict]:

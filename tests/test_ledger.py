@@ -484,7 +484,9 @@ def test_action_whose_reviews_do_not_mention_its_themes_is_sent_back():
 def test_page_data_has_the_reviews_it_refers_to_without_buyers():
     page = build_ledger([], CTX)
 
-    assert page["totals"] == {"reviews_analysed": 5}
+    assert page["totals"] == {
+        "reviews_analysed": 5, "smaller_problems": 2, "smaller_strengths": 1, "needs_checking": 2, "failed_actions": 0
+    }
     assert page["reviews"]["R1"] == {"product": "Jacket", "date": "2026-03-02", "rating": 1, "comment": "x"}
     assert "buyer_key" not in page["reviews"]["R1"]
     assert set(page["reviews"]) == {"R1", "R2", "R3", "R4", "R5"}, "every review the ranking or flagged items cite"
@@ -522,3 +524,129 @@ def test_month_line_chart_shows_empty_months_as_zero():
              "x": "month", "y": "reviews", "series": "theme"}
 
     assert render(block, ctx)["series"] == [{"name": "Late", "points": [["2026-01", 1], ["2026-02", 0], ["2026-03", 1]]}]
+
+
+# --- chart labels: ready to show, so the page never calculates --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "tool, args, y, labels",
+    [
+        ("co_occurrence", {"theme": "Late delivery"}, "share", {"Price": "100%", "Damaged box": "50%"}),
+        ("co_occurrence", {"theme": "Late delivery"}, "shared_reviews", {"Price": "2", "Damaged box": "1"}),
+        (
+            "compare_periods",
+            {"period_a": ["2026-03-01", "2026-03-31"], "period_b": ["2026-04-01", "2026-04-30"]},
+            "change",
+            {"Late delivery": "-100 points", "Price": "-67 points", "Damaged box": "-17 points", "Comfort": "+67 points"},
+        ),
+        ("theme_summary", {"theme": "Late delivery"}, "average_rating", {"Late delivery": "1.5"}),
+    ],
+)
+def test_every_chart_value_has_a_ready_label(tool, args, y, labels):
+    chart = render({"type": "bar_chart", "title": "T", "source": {"tool": tool, "args": args}, "x": "theme", "y": y})
+
+    [series] = chart["series"]
+    [series_labels] = chart["labels"]
+    assert len(series_labels) == len(series["points"])
+    assert {point[0]: label for point, label in zip(series["points"], series_labels)} == labels
+
+
+def test_chart_labels_follow_each_series_including_filled_months():
+    reviews = {"R1": review("R1", "Jacket", "B1", "2026-01-10", 1), "R2": review("R2", "Jacket", "B2", "2026-03-05", 2)}
+    themes = [Theme("Late", "problem", (obs("R1", "x"), obs("R2", "x"))), Theme("Torn", "problem", (obs("R2", "y"),))]
+    block = {"type": "line_chart", "title": "By month", "source": {"tool": "crosstab", "args": {"a": "theme", "b": "month"}},
+             "x": "month", "y": "reviews", "series": "theme"}
+
+    chart = render(block, Context(themes=themes, reviews_by_id=reviews))
+
+    assert [s["name"] for s in chart["series"]] == ["Late", "Torn"]
+    assert chart["labels"] == [["1", "0", "1"], ["0", "0", "1"]]
+
+
+# --- ranking: up to two checked quotes and a code-worked rank per theme -----------------------------------------
+
+
+def test_ranking_themes_carry_up_to_two_checked_quotes():
+    ranking = build_ledger([], CTX)["ranking"]
+
+    quotes = {entry["theme"]: entry["quotes"] for entry in ranking["problems"] + ranking["strengths"]}
+    assert quotes["Price"] == [
+        {"review_id": "R1", "quote": "too expensive", "resolved_by_vote": False},
+        {"review_id": "R2", "quote": "pricey", "resolved_by_vote": False},
+    ], "three reviews behind the theme, two quotes shown"
+    assert [q["quote"] for q in quotes["Damaged box"]] == ["box was crushed", "Box crushed"], "never the flagged quote"
+    assert [q["resolved_by_vote"] for q in quotes["Comfort"]] == [False, True]
+
+
+@pytest.mark.parametrize(
+    "observations, shown",
+    [
+        # Two different reviews come before two quotes from the same one.
+        ((obs("R2", "second review"), obs("R1", "first"), obs("R1", "again")), ["first", "second review"]),
+        # With one review only, it may give both quotes.
+        ((obs("R1", "first"), obs("R1", "again")), ["first", "again"]),
+        # The same quote twice is shown once.
+        ((obs("R1", "first"), obs("R1", "first")), ["first"]),
+    ],
+)
+def test_ranking_quotes_come_from_different_reviews_first(observations, shown):
+    ctx = Context(themes=[Theme("Late", "problem", observations)], reviews_by_id=REVIEWS)
+
+    [theme] = build_ledger([], ctx)["ranking"]["problems"]
+
+    assert [q["quote"] for q in theme["quotes"]] == shown
+
+
+def test_ranking_themes_have_a_rank_worked_out_by_code():
+    ranking = build_ledger([], CTX)["ranking"]
+
+    assert [(p["theme"], p["rank"]) for p in ranking["problems"]] == [("Price", 1), ("Damaged box", 2), ("Late delivery", 3)]
+    assert [(s["theme"], s["rank"]) for s in ranking["strengths"]] == [("Comfort", 1)], "strengths are ranked on their own"
+
+
+# --- totals the page shows --------------------------------------------------------------------------------------
+
+
+def test_totals_count_smaller_topics_items_to_check_and_failed_actions():
+    blocks = [
+        action(),
+        action(review_ids=["R3", "R4"]),  # fails: its reviews do not mention its theme
+        action(title=None),  # fails: no title
+        {"type": "text", "text": "About 40% of reviews.", "review_ids": ["R1"], "page": "issues"},  # fails, not an action
+    ]
+
+    assert build_ledger(blocks, CTX)["totals"] == {
+        "reviews_analysed": 5,
+        "smaller_problems": 2,  # Damaged box and Late delivery are below the main-list threshold
+        "smaller_strengths": 1,  # Comfort
+        "needs_checking": 2,  # "lost it" and the quote that never matched
+        "failed_actions": 2,
+    }
+
+
+# --- actions: in priority order, decided by code ----------------------------------------------------------------
+
+
+def test_actions_are_sorted_by_the_rank_of_their_highest_theme():
+    # Problem ranks: Price 1, Damaged box 2, Late delivery 3. Strength rank: Comfort 1. The agent writes them backwards.
+    blocks = [
+        action(title="Keep comfort", themes=["Comfort"], review_ids=["R3"]),
+        action(title="Broken", review_ids=["R3", "R4"]),  # fails
+        {"type": "heading", "text": "Delivery", "page": "issues"},
+        action(title="Switch courier"),  # Late delivery
+        action(title="Review prices", themes=["Late delivery", "Price"], review_ids=["R5"]),
+    ]
+
+    report = build_ledger(blocks, CTX)["report"]
+
+    assert report[2]["type"] == "heading", "blocks on other pages keep their places"
+    actions = [b for b in report if b["page"] == "actions"]
+    assert [b.get("title", b["type"]) for b in actions] == ["Review prices", "Switch courier", "Keep comfort", "flagged_block"]
+
+
+@pytest.mark.parametrize("written", [["Alpha", "Beta"], ["Beta", "Alpha"]])
+def test_actions_tied_on_rank_are_ordered_by_title_whatever_order_the_agent_used(written):
+    blocks = [action(title=title, themes=["Price"]) for title in written]
+
+    assert [b["title"] for b in build_ledger(blocks, CTX)["report"]] == ["Alpha", "Beta"]
