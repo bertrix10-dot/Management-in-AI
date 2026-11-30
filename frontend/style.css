@@ -299,8 +299,8 @@ th { background: #f8f9fb; }
 /* Home is only the upload card */
 .steps-single { grid-template-columns: minmax(0, 520px); }
 
-/* The question each results page answers, under its title */
-.page-question { margin-top: 10px; font-size: 22px; }
+/* The question each results page answers: the page's main title, above the row of tabs */
+.page-question { margin: 0 0 16px; font-size: 32px; line-height: 1.2; color: var(--navy); }
 
 /* Pie charts: drawn by render.js; pies that follow each other sit side by side */
 .pie-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }

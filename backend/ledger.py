@@ -552,10 +552,15 @@ PATTERN_QUOTES = 2  # checked quotes code attaches to each pattern
 
 
 def _comparison(p: stats.PatternStats) -> str:
-    return (
-        f'"{p.theme}" appears in {format_value("share", p.rate_in)} of {p.group_label}, '
-        f'vs {format_value("share", p.rate_out)} of the other reviews'
-    )
+    """The pattern in one statement a manager can read without comparing numbers."""
+    if p.lift == float("inf"):
+        return f'"{p.theme}" is only mentioned in {p.group_label}'
+    return f'"{p.theme}" is {format_value("lift", p.lift)} more common in {p.group_label} than in other reviews'
+
+
+def _comparison_detail(p: stats.PatternStats) -> str:
+    """The figures behind the statement, for checking it."""
+    return f'{format_value("share", p.rate_in)} of {p.group_label} vs {format_value("share", p.rate_out)} of other reviews'
 
 
 def _pattern(block: Mapping, ctx: Context, errors: list[str]) -> dict:
@@ -567,7 +572,7 @@ def _pattern(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     except (ValueError, TypeError) as error:
         raise BlockError(str(error)) from None
     if p.grade == "none":
-        raise BlockError(f"not a pattern: {_comparison(p)}, so it is not more common in that group")
+        raise BlockError(f"not a pattern: {_comparison_detail(p)}, so it is not more common in that group")
     text, numbers = _filled(block, ctx, errors)
     observations = [o for o in _themes_by_name(ctx)[theme].observations if o.status in COUNTED_STATUSES]
     quotes = [
@@ -584,6 +589,7 @@ def _pattern(block: Mapping, ctx: Context, errors: list[str]) -> dict:
         "numbers": numbers,
         "grade": p.grade,  # "strong" or "possible"
         "comparison": _comparison(p),
+        "detail": _comparison_detail(p),
         "lift": format_value("lift", p.lift) + ("" if p.lift == float("inf") else " more common"),
         "chance": "unlikely to be chance" if p.chance < stats.PATTERN_MAX_CHANCE else "could be chance",
         "support": p.support,

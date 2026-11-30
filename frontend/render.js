@@ -521,7 +521,7 @@ function patternCard(block, kind) {
     group,
     el("p", "", reportText(block.text, block.numbers)),
     el("p", "comparison", formatDates(block.comparison)),
-    el("p", "evidence", `${block.lift} · ${block.chance}`),
+    el("p", "evidence", `${formatDates(block.detail)} · ${block.chance}`), // the figures behind the sentence, for checking
     ...block.quotes.map(quoteLine),
     reviewList(block.review_ids),
   );

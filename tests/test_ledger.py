@@ -245,7 +245,9 @@ def test_strong_pattern_shows_its_evidence():
 
     assert rendered["page"] == "patterns"
     assert rendered["grade"] == "strong"
-    assert rendered["comparison"] == '"Damaged box" appears in 75% of reviews mentioning Late delivery, vs 8% of the other reviews'
+    # One statement a manager can read without comparing numbers; the figures behind it stay for checking.
+    assert rendered["comparison"] == '"Damaged box" is 9.0× more common in reviews mentioning Late delivery than in other reviews'
+    assert rendered["detail"] == "75% of reviews mentioning Late delivery vs 8% of other reviews"
     assert rendered["lift"] == "9.0× more common"
     assert rendered["chance"] == "unlikely to be chance"
     assert rendered["support"] == 6
@@ -1030,3 +1032,21 @@ def test_stat_block_carries_its_meaning():
     block = {"type": "stat", "label": "Late delivery", "value": LATE_SHARE}
 
     assert render(block)["meaning"] == "share of reviews that mention Late delivery"
+
+
+def test_pattern_only_seen_in_its_group_says_so():
+    # Theme A (R09-R14) never appears outside the Jacket reviews.
+    block = {"type": "pattern", "theme": "A", "group": {"kind": "product", "value": "Jacket", "start": None, "end": None},
+             "text": "A only comes up for the jacket."}
+
+    rendered = render(block, PIE_CTX)
+
+    assert rendered["comparison"] == '"A" is only mentioned in Jacket reviews'
+
+
+def test_rejected_pattern_message_shows_the_figures():
+    # Comfort is in 25% of the late-delivery reviews and 25% of the others: no "x times more common" sentence.
+    message = errors_of(pattern("Comfort"), PATTERN_CTX)
+
+    assert "25% of reviews mentioning Late delivery vs 25% of other reviews" in message
+    assert "more common in reviews" not in message
