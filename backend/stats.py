@@ -447,7 +447,8 @@ def _group_members(group: Any, themes: list[Theme], reviews_by_id: Mapping[str, 
             raise ValueError('a rating group needs a value like "1" or "4-5"') from None
         if not 1 <= low_n <= high_n <= 5:
             raise ValueError('a rating group needs a value like "1" or "4-5"')
-        return {r.id for r in reviews_by_id.values() if low_n <= r.rating <= high_n}, f"{value}-star reviews"
+        stars = f"{low_n}-star" if low_n == high_n else f"{low_n}–{high_n} star"  # a range reads "4–5 star"
+        return {r.id for r in reviews_by_id.values() if low_n <= r.rating <= high_n}, f"{stars} reviews"
     if value not in ("returning", "one-time", "unknown"):
         raise ValueError('a buyer_type group needs "returning", "one-time" or "unknown"')
     return {i for i, kind_of in _buyer_types(reviews_by_id).items() if kind_of == value}, f"reviews by {value} buyers"

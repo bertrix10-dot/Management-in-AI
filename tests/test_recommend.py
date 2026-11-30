@@ -157,7 +157,7 @@ def test_report_with_problems_is_sent_back_for_a_redraft():
             "type": "text",
             "text": "About 60% of reviews mention price.",
             "review_ids": ["R1"],
-            "numbers": [{"value": "60%", "covers": "theme = Price"}],
+            "numbers": [{"value": "60%", "covers": "theme = Price", "meaning": "share of reviews that mention Price"}],
             "page": "issues",
         }
     ]

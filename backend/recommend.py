@@ -51,7 +51,8 @@ review_ids (reviews from the themes it addresses: code shows their checked quote
 The ledger has separate pages, and every block says which page it goes on (field "page"): "issues" for what \
 goes wrong, "strengths" for what customers like, "patterns" for correlations and trends across themes. Pattern \
 blocks always go on "patterns" and action blocks on their own actions page: set their page to null. Each page \
-shows its blocks in the order you write them.
+shows its blocks in the order you write them, except the actions page: code sorts the actions by the rank of the \
+highest-ranked theme each one addresses, so the order you write them in does not matter.
 
 Rules:
 - Only write what the reviews and tool results show. Do not guess at business consequences (sales, conversion, \

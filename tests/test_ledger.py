@@ -1,10 +1,11 @@
 # Tests for ledger.py: checking the report agent's building blocks and building the page data.
+import json
 from datetime import date
 
 import pytest
 
 from backend.extract import Observation
-from backend.ledger import Context, build_ledger, check_blocks, format_value, render_block
+from backend.ledger import TOOLS, Context, build_ledger, check_blocks, format_value, render_block, resolve_value
 from backend.loader import Review
 from backend.stats import MAX_ROWS
 from backend.themes import Theme
@@ -83,7 +84,10 @@ def test_placeholder_is_filled_from_any_tool_result():
         "text": "50% of late-delivery reviews also mention a damaged box.",
         "review_ids": ["R1"],
         # What each number covers, worked out by code from its source: shown to the manager next to the text.
-        "numbers": [{"value": "50%", "covers": "theme = Late delivery; theme = Damaged box"}],
+        "numbers": [{
+            "value": "50%", "covers": "theme = Late delivery; theme = Damaged box",
+            "meaning": "share of reviews mentioning Late delivery that also mention Damaged box",
+        }],
         "page": "issues",
     }
 
@@ -413,7 +417,10 @@ def test_matching_scope_passes_in_any_order_and_case_and_is_shown():
     rendered = render(block, ctx)
 
     assert rendered["text"] == "Late delivery has 2 Jacket reviews."
-    assert rendered["numbers"] == [{"value": "2", "covers": "product = Jacket; theme = Late delivery"}]
+    assert rendered["numbers"] == [{
+        "value": "2", "covers": "product = Jacket; theme = Late delivery",
+        "meaning": "number of Jacket reviews that mention Late delivery",
+    }]
 
 
 def test_stat_shows_its_scope_including_periods():
@@ -484,7 +491,9 @@ def test_action_whose_reviews_do_not_mention_its_themes_is_sent_back():
 def test_page_data_has_the_reviews_it_refers_to_without_buyers():
     page = build_ledger([], CTX)
 
-    assert page["totals"] == {"reviews_analysed": 5}
+    assert page["totals"] == {
+        "reviews_analysed": 5, "smaller_problems": 2, "smaller_strengths": 1, "needs_checking": 2, "failed_actions": 0
+    }
     assert page["reviews"]["R1"] == {"product": "Jacket", "date": "2026-03-02", "rating": 1, "comment": "x"}
     assert "buyer_key" not in page["reviews"]["R1"]
     assert set(page["reviews"]) == {"R1", "R2", "R3", "R4", "R5"}, "every review the ranking or flagged items cite"
@@ -622,3 +631,402 @@ def test_main_flags_in_the_page_data_follow_the_top_five_rule():
     problems = build_ledger([], Context(themes=themes, reviews_by_id=PATTERN_REVIEWS))["ranking"]["problems"]
 
     assert [p["main"] for p in problems] == [True] * 5 + [False, False]
+
+
+# --- chart labels: ready to show, so the page never calculates --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "tool, args, y, labels",
+    [
+        ("co_occurrence", {"theme": "Late delivery"}, "share", {"Price": "100%", "Damaged box": "50%"}),
+        ("co_occurrence", {"theme": "Late delivery"}, "shared_reviews", {"Price": "2", "Damaged box": "1"}),
+        (
+            "compare_periods",
+            {"period_a": ["2026-03-01", "2026-03-31"], "period_b": ["2026-04-01", "2026-04-30"]},
+            "change",
+            {"Late delivery": "-100 points", "Price": "-67 points", "Damaged box": "-17 points", "Comfort": "+67 points"},
+        ),
+        ("theme_summary", {"theme": "Late delivery"}, "average_rating", {"Late delivery": "1.5"}),
+    ],
+)
+def test_every_chart_value_has_a_ready_label(tool, args, y, labels):
+    chart = render({"type": "bar_chart", "title": "T", "source": {"tool": tool, "args": args}, "x": "theme", "y": y})
+
+    [series] = chart["series"]
+    [series_labels] = chart["labels"]
+    assert len(series_labels) == len(series["points"])
+    assert {point[0]: label for point, label in zip(series["points"], series_labels)} == labels
+
+
+def test_chart_labels_follow_each_series_including_filled_months():
+    reviews = {"R1": review("R1", "Jacket", "B1", "2026-01-10", 1), "R2": review("R2", "Jacket", "B2", "2026-03-05", 2)}
+    themes = [Theme("Late", "problem", (obs("R1", "x"), obs("R2", "x"))), Theme("Torn", "problem", (obs("R2", "y"),))]
+    block = {"type": "line_chart", "title": "By month", "source": {"tool": "crosstab", "args": {"a": "theme", "b": "month"}},
+             "x": "month", "y": "reviews", "series": "theme"}
+
+    chart = render(block, Context(themes=themes, reviews_by_id=reviews))
+
+    assert [s["name"] for s in chart["series"]] == ["Late", "Torn"]
+    assert chart["labels"] == [["1", "0", "1"], ["0", "0", "1"]]
+
+
+# --- ranking: up to two checked quotes and a code-worked rank per theme -----------------------------------------
+
+
+def test_ranking_themes_carry_up_to_two_checked_quotes():
+    ranking = build_ledger([], CTX)["ranking"]
+
+    quotes = {entry["theme"]: entry["quotes"] for entry in ranking["problems"] + ranking["strengths"]}
+    assert quotes["Price"] == [
+        {"review_id": "R1", "quote": "too expensive", "resolved_by_vote": False},
+        {"review_id": "R2", "quote": "pricey", "resolved_by_vote": False},
+    ], "three reviews behind the theme, two quotes shown"
+    assert [q["quote"] for q in quotes["Damaged box"]] == ["box was crushed", "Box crushed"], "never the flagged quote"
+    assert [q["resolved_by_vote"] for q in quotes["Comfort"]] == [False, True]
+
+
+@pytest.mark.parametrize(
+    "observations, shown",
+    [
+        # Two different reviews come before two quotes from the same one.
+        ((obs("R2", "second review"), obs("R1", "first"), obs("R1", "again")), ["first", "second review"]),
+        # With one review only, it may give both quotes.
+        ((obs("R1", "first"), obs("R1", "again")), ["first", "again"]),
+        # The same quote twice is shown once.
+        ((obs("R1", "first"), obs("R1", "first")), ["first"]),
+    ],
+)
+def test_ranking_quotes_come_from_different_reviews_first(observations, shown):
+    ctx = Context(themes=[Theme("Late", "problem", observations)], reviews_by_id=REVIEWS)
+
+    [theme] = build_ledger([], ctx)["ranking"]["problems"]
+
+    assert [q["quote"] for q in theme["quotes"]] == shown
+
+
+def test_ranking_themes_have_a_rank_worked_out_by_code():
+    ranking = build_ledger([], CTX)["ranking"]
+
+    assert [(p["theme"], p["rank"]) for p in ranking["problems"]] == [("Price", 1), ("Damaged box", 2), ("Late delivery", 3)]
+    assert [(s["theme"], s["rank"]) for s in ranking["strengths"]] == [("Comfort", 1)], "strengths are ranked on their own"
+
+
+# --- totals the page shows --------------------------------------------------------------------------------------
+
+
+def test_totals_count_smaller_topics_items_to_check_and_failed_actions():
+    blocks = [
+        action(),
+        action(review_ids=["R3", "R4"]),  # fails: its reviews do not mention its theme
+        action(title=None),  # fails: no title
+        {"type": "text", "text": "About 40% of reviews.", "review_ids": ["R1"], "page": "issues"},  # fails, not an action
+    ]
+
+    assert build_ledger(blocks, CTX)["totals"] == {
+        "reviews_analysed": 5,
+        "smaller_problems": 2,  # Damaged box and Late delivery are below the main-list threshold
+        "smaller_strengths": 1,  # Comfort
+        "needs_checking": 2,  # "lost it" and the quote that never matched
+        "failed_actions": 2,
+    }
+
+
+# --- actions: in priority order, decided by code ----------------------------------------------------------------
+
+
+def test_actions_are_sorted_by_the_rank_of_their_highest_theme():
+    # Problem ranks: Price 1, Damaged box 2, Late delivery 3. Strength rank: Comfort 1. The agent writes them backwards.
+    blocks = [
+        action(title="Keep comfort", themes=["Comfort"], review_ids=["R3"]),
+        action(title="Broken", review_ids=["R3", "R4"]),  # fails
+        {"type": "heading", "text": "Delivery", "page": "issues"},
+        action(title="Switch courier"),  # Late delivery
+        action(title="Review prices", themes=["Late delivery", "Price"], review_ids=["R5"]),
+    ]
+
+    report = build_ledger(blocks, CTX)["report"]
+
+    assert report[2]["type"] == "heading", "blocks on other pages keep their places"
+    actions = [b for b in report if b["page"] == "actions"]
+    assert [b["title"] for b in actions] == ["Review prices", "Switch courier", "Keep comfort", "Broken"]
+    assert [b["type"] for b in actions] == ["action", "action", "action", "flagged_block"], "the failed action comes last"
+
+
+@pytest.mark.parametrize("written", [["Alpha", "Beta"], ["Beta", "Alpha"]])
+def test_actions_tied_on_rank_are_ordered_by_title_whatever_order_the_agent_used(written):
+    blocks = [action(title=title, themes=["Price"]) for title in written]
+
+    assert [b["title"] for b in build_ledger(blocks, CTX)["report"]] == ["Alpha", "Beta"]
+
+
+# --- failed actions: shown, marked "needs checking", never counted ----------------------------------------------
+
+
+def failed_action(ctx=CTX, **fields):
+    [block] = build_ledger([action(**fields)], ctx)["report"]
+    assert block["type"] == "flagged_block" and block["page"] == "actions"
+    return block
+
+
+def shown(block):
+    """Everything about a block that is for the manager: all but the technical errors kept for the team."""
+    return json.dumps({key: value for key, value in block.items() if key != "errors"}, ensure_ascii=False)
+
+
+def test_failed_action_keeps_its_title_themes_reviews_and_text():
+    block = failed_action(review_ids=["R3", "R4"])  # its reviews do not mention its theme
+
+    assert block["title"] == "Switch courier"
+    assert block["addresses"] == [{"theme": "Late delivery", "kind": "problem", "rank": 3}]
+    assert block["review_ids"] == ["R3", "R4"]
+    assert block["text"] == "Switch courier." and block["numbers"] == []
+    assert block["reason"] == "No checked quote from its reviews supports it."
+    assert block["errors"], "the technical errors are kept for the team"
+    assert "quotes" not in block
+
+
+def test_failed_action_stays_out_of_every_count_but_failed_actions():
+    without = build_ledger([action()], CTX)
+    with_failed = build_ledger([action(), action(title="Broken", themes=["Price"], review_ids=["R3"])], CTX)
+
+    assert with_failed["totals"] == {**without["totals"], "failed_actions": 1}
+    for part in ("ranking", "patterns", "flagged"):
+        assert with_failed[part] == without[part]
+
+
+def test_failed_action_reviews_can_be_opened():
+    page = build_ledger([action(themes=["Comfort"], review_ids=["R5"])], Context(themes=THEMES[2:3], reviews_by_id=REVIEWS))
+
+    assert "R5" in page["reviews"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Cut late deliveries by 40%.", "Cut {share} of delays within 40 days."],
+)
+def test_failed_action_with_a_typed_number_hides_its_text(text):
+    block = failed_action(text=text, values={"share": LATE_SHARE})
+
+    assert "text" not in block and "numbers" not in block
+    assert "40" not in shown(block)
+    assert block["title"] == "Switch courier", "a title without a number is kept"
+    assert block["addresses"] and block["review_ids"] == ["R1"]
+    assert block["reason"] == "The AI typed a number that was not checked against the reviews, so the text is hidden."
+
+
+def test_failed_action_with_a_number_typed_in_its_title_hides_title_and_text():
+    block = failed_action(title="Fix 3 things", text="Start with the courier.")
+
+    assert block["title"] is None and "text" not in block
+    assert "Fix 3" not in shown(block) and "Start with" not in shown(block)
+    assert block["addresses"] and block["review_ids"] == ["R1"]
+    assert block["reason"] == "The AI typed a number that was not checked against the reviews, so the text is hidden."
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"text": "Late delivery is {share} of reviews."},  # no source
+        {"text": "Late delivery is {share} of reviews.", "values": {"share": {**LATE_SHARE, "column": "nothing"}}},
+        {  # a real number, but the agent says it covers something else
+            "text": "Late delivery is {share} of Boots reviews.",
+            "values": {"share": {**LATE_SHARE, "scope": [{"field": "product", "value": "Boots"}]}},
+        },
+    ],
+)
+def test_failed_action_with_a_number_that_cannot_be_checked_hides_its_text(fields):
+    block = failed_action(**fields)
+
+    assert "text" not in block and "numbers" not in block
+    assert block["title"] == "Switch courier"
+    assert block["reason"] == "A number in the text could not be checked, so the text is hidden."
+
+
+def test_failed_action_keeps_text_whose_numbers_were_checked():
+    block = failed_action(text="Late delivery is {share} of reviews.", values={"share": LATE_SHARE}, review_ids=["R3"])
+
+    assert block["text"] == "Late delivery is 40% of reviews."
+    assert block["numbers"] == [
+        {"value": "40%", "covers": "theme = Late delivery", "meaning": "share of reviews that mention Late delivery"}
+    ]
+
+
+def test_failed_action_leaves_out_themes_and_reviews_that_are_not_in_the_data():
+    block = failed_action(themes=["Late delivery", "Refunds in 2 days"], review_ids=["R1", "R99", "R1"])
+
+    assert [a["theme"] for a in block["addresses"]] == ["Late delivery"]
+    assert block["review_ids"] == ["R1"]
+    assert "R99" not in shown(block) and "Refunds" not in shown(block)
+
+
+@pytest.mark.parametrize(
+    "fields, reason",
+    [
+        ({"review_ids": ["R1", "R99"]}, "It cites a review that is not in the file."),
+        ({"themes": ["Late delivery", "Refunds"]}, "It names a theme that was not found in the reviews."),
+        ({"title": None}, "Its title, text, themes or reviews are missing."),
+        ({"text": ""}, "Its title, text, themes or reviews are missing."),
+        ({"review_ids": []}, "Its title, text, themes or reviews are missing."),
+        ({"page": "issues"}, "It did not pass the checks."),
+    ],
+)
+def test_failed_action_says_in_plain_words_what_failed(fields, reason):
+    assert failed_action(**fields)["reason"] == reason
+
+
+def test_failed_action_on_a_theme_with_no_counted_reviews_keeps_it_without_a_rank():
+    unsure = Theme("Smell", "problem", (obs("R5", "smells", status="flagged"),))
+    ctx = Context(themes=[*THEMES, unsure], reviews_by_id=REVIEWS)
+
+    block = failed_action(ctx, themes=["Smell", "Late delivery"])
+
+    assert block["addresses"] == [
+        {"theme": "Late delivery", "kind": "problem", "rank": 3},
+        {"theme": "Smell", "kind": "problem", "rank": None},
+    ]
+    assert block["reason"] == "A theme it addresses has no counted reviews."
+
+
+def test_badly_formed_action_is_still_shown_safely():
+    [block] = build_ledger([{"type": "action", "title": 5, "themes": "Late delivery", "review_ids": [{"id": "R1"}]}], CTX)["report"]
+
+    assert block["type"] == "flagged_block" and block["page"] == "actions"
+    assert block["title"] is None and block["addresses"] == [] and block["review_ids"] == [] and "text" not in block
+    assert block["reason"] == "Its title, text, themes or reviews are missing."
+
+
+def test_failed_actions_come_last_in_order_of_theme_rank():
+    # Problem ranks: Price 1, Late delivery 3. The agent writes the lower rank first and a nameless one before both.
+    blocks = [
+        action(title="Nameless", themes=["Refunds"]),
+        action(title="Late fix", review_ids=["R3"]),
+        action(title="Price fix", themes=["Price"], review_ids=["R3"]),
+        action(title="Keep comfort", themes=["Comfort"], review_ids=["R3"]),
+    ]
+
+    report = build_ledger(blocks, CTX)["report"]
+
+    assert [b["title"] for b in report] == ["Keep comfort", "Price fix", "Late fix", "Nameless"]
+
+
+# --- what each number means, in plain words, worked out by code ------------------------------------------------
+
+MEANING_REVIEWS = {
+    r.id: r
+    for r in [
+        review("M1", "Jacket", "B1", "2026-03-01", 1),
+        review("M2", "Jacket", "B1", "2026-03-01", 5),
+        review("M3", "Jacket", "B1", "2026-03-01", 5),
+        review("M4", "Boots", "B2", "2026-03-30", 1),
+        review("M5", "Boots", "", "2026-03-30", 4),
+        review("M6", "Boots", "", "2026-03-30", 4),
+        review("M7", "Boots", "", "2026-03-30", 3),
+    ]
+}
+MEANING_THEMES = [
+    Theme("Smell", "problem", tuple(obs(i, "smells") for i in ("M1", "M2", "M4", "M5", "M6"))),
+    Theme("Fit", "problem", (obs("M4", "tight"),)),
+    Theme("Warmth", "strength", (obs("M1", "warm", "strength"), obs("M3", "warm", "strength"))),
+]
+MEANING_CTX = Context(themes=MEANING_THEMES, reviews_by_id=MEANING_REVIEWS)
+MARCH_FIRST, MARCH_LAST = ["2026-03-01", "2026-03-15"], ["2026-03-16", "2026-03-31"]
+LOW_STARS = {"kind": "rating", "value": "1-2", "start": None, "end": None}
+
+
+def meaning(tool, args, row, column, ctx=MEANING_CTX):
+    return resolve_value({"tool": tool, "args": args, "row": row, "column": column}, ctx)[2]
+
+
+@pytest.mark.parametrize(
+    "tool, args, row, column, words",
+    [
+        ("theme_summary", {"theme": "Smell"}, None, "share", "share of reviews that mention Smell"),
+        ("theme_summary", {"theme": "Smell"}, None, "review_count", "number of reviews that mention Smell"),
+        ("theme_summary", {"theme": "Smell"}, None, "average_rating", "average rating of reviews that mention Smell"),
+        ("co_occurrence", {"theme": "Smell"}, {"theme": "Fit"}, "share", "share of reviews mentioning Smell that also mention Fit"),
+        ("co_occurrence", {"theme": "Smell"}, {"theme": "Fit"}, "shared_reviews", "number of reviews that mention both Smell and Fit"),
+        ("crosstab", {"a": "theme", "b": "product"}, {"theme": "Smell", "product": "Boots"}, "reviews",
+         "number of Boots reviews that mention Smell"),
+        # The row alone picks Fit's only product; the meaning still names it.
+        ("crosstab", {"a": "theme", "b": "product"}, {"theme": "Fit"}, "reviews", "number of Boots reviews that mention Fit"),
+        ("crosstab", {"a": "theme", "b": "month", "where": {"product": "Jacket"}}, {"theme": "Smell"}, "reviews",
+         "number of Jacket reviews written in 2026-03 that mention Smell"),
+        ("crosstab", {"a": "rating", "b": "buyer_type", "where": {"theme": "Smell"}}, {"rating": "1", "buyer_type": "returning"}, "reviews",
+         "number of reviews rated 1 by returning buyers that mention Smell"),
+        ("crosstab", {"a": "theme", "b": "product", "where": {"theme": "Smell"}}, {"theme": "Fit", "product": "Boots"}, "reviews",
+         "number of Boots reviews that mention Fit and Smell"),
+        ("compare_periods", {"period_a": MARCH_FIRST, "period_b": MARCH_LAST}, {"theme": "Smell"}, "reviews_a",
+         "number of reviews from 2026-03-01 to 2026-03-15 that mention Smell"),
+        ("compare_periods", {"period_a": MARCH_FIRST, "period_b": MARCH_LAST}, {"theme": "Smell"}, "share_b",
+         "share of reviews from 2026-03-16 to 2026-03-31 that mention Smell"),
+        ("compare_periods", {"period_a": MARCH_FIRST, "period_b": MARCH_LAST}, {"theme": "Smell"}, "change",
+         "change in the share of reviews that mention Smell between two periods: 2026-03-01 to 2026-03-15, then 2026-03-16 to 2026-03-31"),
+        ("contrast_products", {"problem_theme": "Smell", "strength_theme": "Warmth"}, {"product": "Jacket"}, "strength_reviews",
+         "number of Jacket reviews that mention Warmth"),
+        ("contrast_products", {"problem_theme": "Smell", "strength_theme": "Warmth"}, {"product": "Jacket"}, "problem_reviews",
+         "number of Jacket reviews that mention Smell"),
+        ("silent_reviews", {}, {"product": "Boots"}, "share", "share of Boots reviews rated 3 with no problem or strength mentioned"),
+        ("silent_reviews", {}, {"product": "Boots"}, "reviews", "number of Boots reviews rated 3"),
+        ("rating_mismatch", {}, {"theme": "Smell"}, "share", "share of reviews mentioning Smell that are rated 4 or 5"),
+        ("rating_mismatch", {}, {"theme": "Warmth"}, "mismatched_reviews", "number of reviews rated 1 or 2 that mention Warmth"),
+        ("rating_mismatch", {}, {"theme": "Smell"}, "theme_reviews", "number of reviews that mention Smell"),
+        ("emerging_themes", {"window_days": 10}, {"theme": "Smell"}, "recent_reviews",
+         "number of reviews that mention Smell in the last 10 days up to the newest review"),
+        ("emerging_themes", {"window_share": 0.3}, {"theme": "Smell"}, "previous_reviews",
+         "number of reviews that mention Smell in the period of the same length just before the last 30% of the time the reviews cover"),
+        ("emerging_themes", {"window_days": 10}, {"theme": "Smell"}, "first_seen", "date of the first review that mentions Smell"),
+        ("anomalies", {}, {"anomaly": "buyer_burst"}, "reviews", "number of reviews one buyer wrote on 2026-03-01"),
+        ("buyer_history", {}, {"review_id": "M1"}, "rating", "rating given in review M1"),
+        ("buyer_history", {}, {"review_id": "M1"}, "date", "date of review M1"),
+        ("check_pattern", {"theme": "Smell", "group": LOW_STARS}, None, "support", "number of 1–2 star reviews that mention Smell"),
+        ("check_pattern", {"theme": "Smell", "group": LOW_STARS}, None, "share_in_group", "share of 1–2 star reviews that mention Smell"),
+        ("check_pattern", {"theme": "Smell", "group": LOW_STARS}, None, "share_in_others",
+         "share of the other reviews (not 1–2 star reviews) that mention Smell"),
+        ("check_pattern", {"theme": "Smell", "group": LOW_STARS}, None, "lift",
+         "how many times more common Smell is in 1–2 star reviews than in the other reviews"),
+        ("check_pattern", {"theme": "Smell", "group": LOW_STARS}, None, "chance",
+         "how likely it is that at least this many reviews mentioning Smell would be among 1–2 star reviews by chance"),
+    ],
+)
+def test_number_meaning_is_exact_plain_words(tool, args, row, column, words):
+    assert meaning(tool, args, row, column) == words
+
+
+def test_busy_day_meaning():
+    reviews = {f"S{i}": review(f"S{i}", "Boots", "", "2026-03-30" if i < 6 else "2026-01-01", 3) for i in range(7)}
+    ctx = Context(themes=[], reviews_by_id=reviews)
+
+    assert meaning("anomalies", {}, {"anomaly": "spike"}, "reviews", ctx) == "number of reviews written on 2026-03-30, an unusually busy day"
+
+
+def test_every_column_of_every_tool_has_a_meaning_without_field_names():
+    calls = {
+        "theme_summary": {"theme": "Smell"},
+        "crosstab": {"a": "theme", "b": "buyer_type"},
+        "co_occurrence": {"theme": "Smell"},
+        "keyword_search": {"keyword": "x"},
+        "quotes_for_reviews": {"review_ids": ["M1"]},
+        "compare_periods": {"period_a": MARCH_FIRST, "period_b": MARCH_LAST},
+        "contrast_products": {"problem_theme": "Smell", "strength_theme": "Warmth"},
+        "silent_reviews": {},
+        "buyer_history": {},
+        "rating_mismatch": {},
+        "emerging_themes": {"window_days": 10},
+        "anomalies": {},
+        "check_pattern": {"theme": "Smell", "group": LOW_STARS},
+    }
+    assert set(calls) == set(TOOLS), "a new tool needs its meanings too"
+    for tool, args in calls.items():
+        table = TOOLS[tool](args, MEANING_CTX)
+        assert table.rows, f"{tool}: the sample gives no row to check"
+        for column in table.columns:
+            row = dict(zip(table.columns, table.rows[0]))
+            words = meaning(tool, args, row, column)
+            assert words and "=" not in words and "_" not in words, (tool, column, words)
+
+
+def test_stat_block_carries_its_meaning():
+    block = {"type": "stat", "label": "Late delivery", "value": LATE_SHARE}
+
+    assert render(block)["meaning"] == "share of reviews that mention Late delivery"

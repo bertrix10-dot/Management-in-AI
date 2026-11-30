@@ -37,19 +37,17 @@
                 <span>📄 <span id="file-name"></span></span>
                 <strong id="file-status" role="status"></strong>
               </div>
-              <small id="file-counts">[N] reviews ready · [N] skipped (could not be read)</small>
+              <small id="file-counts" hidden></small>
             </div>
-            <!-- Sends the file to /api/analyze, waits for the analysis and opens Issues with the results (app.js). -->
+            <div class="skipped" id="skipped" hidden>
+              <h3>Could not be read</h3>
+              <ul id="skipped-list"></ul>
+            </div>
             <button type="button" class="button button-teal" id="analyse" disabled>Analyse reviews</button>
-            <p class="analysis-status" id="analysis-status" role="status" hidden></p>
-          </section>
-          <!-- Rows of the uploaded file that could not be read: skipped, never counted. -->
-          <section class="skipped" id="skipped" hidden>
-            <h2>Could not be read</h2>
-            <p>These rows were skipped and are not counted anywhere.</p>
-            <ul></ul>
+            <p class="waiting" id="waiting" role="status" hidden>Please wait, this can take a few minutes. Don't close or reload this page.</p>
           </section>
         </div>
+        <!-- Home is only the upload: the results open on Issues, and each results page has its own PDF button. -->
       </div>
     </section>
 
@@ -76,52 +74,32 @@
           <span class="key key-problem">Problem</span>
         </p>
 
-        <article class="panel finding">
-          <div class="finding-head">
-            <h2>Problem 1 · [Short label]</h2>
-            <span class="badge badge-problem">[N] reviews</span>
-          </div>
-          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-problem">checked quote</mark> highlighted.</p>
-        </article>
-        <article class="panel finding">
-          <div class="finding-head">
-            <h2>Problem 2 · [Short label]</h2>
-            <span class="badge badge-problem">[N] reviews</span>
-          </div>
-          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-problem">checked quote</mark> highlighted.</p>
-        </article>
-        <details class="smaller">
-          <summary>
-            <span>+ [N] more topics</span>
-            <span class="when-closed">Show ▾</span>
-            <span class="when-open">Hide ▴</span>
-          </summary>
-          <ul>
-            <li>
-              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
-              <span>[N] reviews</span>
-            </li>
-            <li>
-              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
-              <span>[N] reviews</span>
-            </li>
-          </ul>
-        </details>
+        <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
-        <h2 class="section-title">Insights</h2>
-        <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
+        <!-- Everything here is drawn by render.js from the backend's answer. -->
+        <div data-results hidden>
+          <div class="cards" id="issues-cards"></div>
+          <details class="smaller" id="issues-smaller" hidden>
+            <summary>
+              <span class="smaller-title"></span>
+              <span class="when-closed">Show ▾</span>
+              <span class="when-open">Hide ▴</span>
+            </summary>
+            <ul></ul>
+          </details>
 
-        <!-- The report agent's blocks for this page are drawn here, in order. -->
-        <div class="panel report">[Report]</div>
+          <h2 class="section-title">Insights</h2>
+          <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
 
-        <section class="checking">
-          <h2>⚠ Needs checking</h2>
-          <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
-          <ul>
-            <li><span>Review [id] · placeholder finding<br><strong>[Reason]</strong></span></li>
-            <li><span>Review [id] · placeholder finding<br><strong>[Reason]</strong></span></li>
-          </ul>
-        </section>
+          <!-- The report agent's blocks for this page are drawn here, in order. -->
+          <div class="panel report" id="issues-report"></div>
+
+          <section class="checking" id="issues-checking" hidden>
+            <h2>⚠ Needs checking</h2>
+            <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
+            <ul></ul>
+          </section>
+        </div>
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="home">← Back to home</button>
@@ -154,45 +132,31 @@
           <span class="key key-strength">Strength</span>
         </p>
 
-        <article class="panel finding">
-          <div class="finding-head">
-            <h2>Strength 1 · [Short label]</h2>
-            <span class="badge badge-strength">[N] reviews</span>
-          </div>
-          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-strength">checked quote</mark> highlighted.</p>
-        </article>
+        <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
-        <details class="smaller">
-          <summary>
-            <span>+ [N] more topics</span>
-            <span class="when-closed">Show ▾</span>
-            <span class="when-open">Hide ▴</span>
-          </summary>
-          <ul>
-            <li>
-              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
-              <span>[N] reviews</span>
-            </li>
-            <li>
-              <span><strong>[Short label]</strong> <span class="ref">Review [id]</span> “[Checked quote from the review]”</span>
-              <span>[N] reviews</span>
-            </li>
-          </ul>
-        </details>
+        <div data-results hidden>
+          <div class="cards" id="strengths-cards"></div>
+          <details class="smaller" id="strengths-smaller" hidden>
+            <summary>
+              <span class="smaller-title"></span>
+              <span class="when-closed">Show ▾</span>
+              <span class="when-open">Hide ▴</span>
+            </summary>
+            <ul></ul>
+          </details>
 
-        <h2 class="section-title">Insights</h2>
-        <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
+          <h2 class="section-title">Insights</h2>
+          <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
 
-        <!-- The report agent's blocks for this page are drawn here, in order. -->
-        <div class="panel report">[Report]</div>
+          <!-- The report agent's blocks for this page are drawn here, in order. -->
+          <div class="panel report" id="strengths-report"></div>
 
-        <section class="checking">
-          <h2>⚠ Needs checking</h2>
-          <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
-          <ul>
-            <li><span>Review [id] · placeholder finding<br><strong>[Reason]</strong></span></li>
-          </ul>
-        </section>
+          <section class="checking" id="strengths-checking" hidden>
+            <h2>⚠ Needs checking</h2>
+            <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
+            <ul></ul>
+          </section>
+        </div>
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="issues">← Back to issues</button>
@@ -225,26 +189,18 @@
           <span class="key key-strength">Strength</span>
         </p>
 
-        <h2 class="section-title">Insights</h2>
-        <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
+        <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
-        <!-- The report agent's blocks for this page are drawn here, in order. -->
-        <div class="panel report">[Report]</div>
+        <div data-results hidden>
+          <h2 class="section-title">Insights</h2>
+          <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
 
-        <article class="panel finding">
-          <div class="finding-head">
-            <h2>Pattern 1 · [Short label]</h2>
-            <span class="badge badge-problem">[N] reviews</span>
-          </div>
-          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-problem">checked quote</mark> highlighted.</p>
-        </article>
-        <article class="panel finding">
-          <div class="finding-head">
-            <h2>Pattern 2 · [Short label]</h2>
-            <span class="badge badge-strength">[N] reviews</span>
-          </div>
-          <p><span class="ref">Review [id]</span> Placeholder review text with the <mark class="mark-strength">checked quote</mark> highlighted.</p>
-        </article>
+          <!-- The report agent's blocks for this page are drawn here, in order. -->
+          <div class="panel report" id="patterns-report"></div>
+
+          <!-- One card per pattern, strongest first. -->
+          <div class="cards" id="pattern-cards"></div>
+        </div>
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="strengths">← Back to strengths</button>
@@ -271,31 +227,14 @@
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
           <h1 class="title title-navy">Strategic actions</h1>
         </div>
-        <p class="lead">Suggested actions, in priority order. Each one names the problem it fixes or the strength it builds on, and shows a checked quote.</p>
+        <p class="lead">Suggested actions, in priority order. Each checked action names the problem it fixes or the strength it builds on, and shows a quote. Actions that did not pass the checks are marked "needs checking".</p>
 
-        <article class="panel action-card">
-          <span class="badge badge-problem">Priority 1</span>
-          <h2>Action 1 · Placeholder action title</h2>
-          <p>Placeholder text explaining the action.</p>
-          <blockquote><span class="ref">Review [id]</span> “[Checked quote from the review]”</blockquote>
-          <p class="link-note">Fixes problem 1 · [Short label]</p>
-        </article>
-        <article class="panel action-card">
-          <span class="badge badge-problem">Priority 2</span>
-          <h2>Action 2 · Placeholder action title</h2>
-          <p>Placeholder text explaining the action.</p>
-          <blockquote><span class="ref">Review [id]</span> “[Checked quote from the review]”</blockquote>
-          <p class="link-note">Fixes problem 2 · [Short label]</p>
-        </article>
-        <article class="panel action-card">
-          <span class="badge badge-strength">Build on strength</span>
-          <h2>Action 3 · Placeholder action title</h2>
-          <p>Placeholder text explaining the action.</p>
-          <blockquote><span class="ref">Review [id]</span> “[Checked quote from the review]”</blockquote>
-          <p class="link-note">Builds on strength 1 · [Short label]</p>
-        </article>
+        <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
-        <p class="warning actions-warning">⚠ [N] actions could not be backed by checked quotes. They stay on this page, marked "needs checking".</p>
+        <div data-results hidden>
+          <div class="cards" id="action-cards"></div>
+          <p class="warning actions-warning" id="failed-actions" hidden></p>
+        </div>
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="home">← Back to home</button>
@@ -305,27 +244,42 @@
     </section>
   </main>
 
-  <!-- Pop-up for a file that can't be read. app.js opens it and writes the first line. -->
+  <!-- Pop-up for a file that can't be read, or an analysis that couldn't run. app.js opens it, writes the title
+       and first line, and hides the CSV help when the problem is not the file's. -->
   <dialog class="popup" id="file-popup" aria-labelledby="file-popup-title">
     <h2 id="file-popup-title">This file can't be read</h2>
     <p id="file-popup-message"></p>
-    <h3>How to make a CSV file</h3>
-    <ol>
-      <li>Open Excel or Google Sheets.</li>
-      <li>Put each review on its own row.</li>
-      <li>Make one column for each: the star rating (1 to 5), the date, and the review words.</li>
-      <li>Save it as a CSV file:
-        <span>Excel: click File, then Save As. Pick "CSV" from the list. Click Save.</span>
-        <span>Google Sheets: click File, then Download. Pick "Comma-separated values (.csv)".</span>
-      </li>
-      <li>Come back here and upload the new file.</li>
-    </ol>
-    <a href="https://www.youtube.com/watch?v=OrqSOq2Q3kc" target="_blank" rel="noopener noreferrer">Not sure? Watch a short video</a>
+    <div id="file-popup-help">
+      <h3>How to make a CSV file</h3>
+      <ol>
+        <li>Open Excel or Google Sheets.</li>
+        <li>Put each review on its own row.</li>
+        <li>Make one column for each: the star rating (1 to 5), the date, and the review words.</li>
+        <li>Save it as a CSV file:
+          <span>Excel: click File, then Save As. Pick "CSV" from the list. Click Save.</span>
+          <span>Google Sheets: click File, then Download. Pick "Comma-separated values (.csv)".</span>
+        </li>
+        <li>Come back here and upload the new file.</li>
+      </ol>
+      <p>Please ensure that headings are clear. There should be one for rating, date and review.</p>
+      <a href="https://www.youtube.com/watch?v=OrqSOq2Q3kc" target="_blank" rel="noopener noreferrer">Not sure? Watch a short video</a>
+    </div>
     <form method="dialog">
       <button class="button button-teal" autofocus>OK</button>
     </form>
   </dialog>
 
+  <!-- A review, opened from its id. render.js fills it. -->
+  <dialog class="popup popup-review" id="review-popup" aria-labelledby="review-popup-title">
+    <h2 id="review-popup-title"></h2>
+    <p class="review-about" id="review-popup-about"></p>
+    <p class="review-text" id="review-popup-text"></p>
+    <form method="dialog">
+      <button class="button button-teal" autofocus>OK</button>
+    </form>
+  </dialog>
+
+  <script src="render.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

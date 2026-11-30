@@ -150,9 +150,138 @@ def _check_declared_scope(declared: Any, actual: list[tuple[str, str]], source: 
         )
 
 
-def resolve_value(ref: Any, ctx: Context) -> tuple[str, str]:
+def _reviews_phrase(filters: Iterable[tuple[str, Any]]) -> str:
+    """The reviews picked out by (dimension, value) pairs, e.g. "Jacket reviews rated 1 that mention Late delivery"."""
+    picked: dict[str, list[str]] = {}
+    for dimension, value in filters:
+        values = picked.setdefault(dimension, [])
+        if str(value) not in values:
+            values.append(str(value))
+    phrase = "reviews"
+    for product in picked.get("product", []):
+        phrase = "reviews with no product named" if product == "(unknown)" else f"{product} reviews"
+    for rating in picked.get("rating", []):
+        phrase += f" rated {rating}"
+    for month in picked.get("month", []):
+        phrase += f" written in {month}"
+    for buyer_type in picked.get("buyer_type", []):
+        phrase += " with no buyer named" if buyer_type == "unknown" else f" by {buyer_type} buyers"
+    if picked.get("theme"):
+        phrase += f" that mention {' and '.join(picked['theme'])}"
+    return phrase
+
+
+def _meanings(tool: str, args: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, str]:
+    """For one row of a tool's table: what each column's value is, in plain words. "row" describes the row itself,
+    for columns with no entry of their own (names, ids and the like)."""
+    theme = row.get("theme")
+    match tool:
+        case "theme_summary":
+            return {
+                "review_count": f"number of reviews that mention {theme}",
+                "share": f"share of reviews that mention {theme}",
+                "average_rating": f"average rating of reviews that mention {theme}",
+                "row": f"the summary of {theme}",
+            }
+        case "crosstab":
+            a, b = args["a"], args["b"]
+            reviews = _reviews_phrase([(a, row[a]), (b, row[b]), *(args.get("where") or {}).items()])
+            return {"reviews": f"number of {reviews}", "row": f"the count of {reviews}"}
+        case "co_occurrence":
+            first = args["theme"]
+            return {
+                "shared_reviews": f"number of reviews that mention both {first} and {theme}",
+                "share": f"share of reviews mentioning {first} that also mention {theme}",
+                "row": f"the themes found in the same reviews as {first}",
+            }
+        case "keyword_search":
+            return {"row": f"a search for reviews that use the words “{args['keyword']}”"}
+        case "quotes_for_reviews":
+            return {
+                "quote": f"words from review {row['review_id']} about {theme}",
+                "row": f"a quote from review {row['review_id']} about {theme}",
+            }
+        case "compare_periods":
+            (start_a, end_a), (start_b, end_b) = args["period_a"], args["period_b"]
+            first, second = f"reviews from {start_a} to {end_a}", f"reviews from {start_b} to {end_b}"
+            return {
+                "reviews_a": f"number of {first} that mention {theme}",
+                "share_a": f"share of {first} that mention {theme}",
+                "reviews_b": f"number of {second} that mention {theme}",
+                "share_b": f"share of {second} that mention {theme}",
+                "change": f"change in the share of reviews that mention {theme} between two periods: "
+                f"{start_a} to {end_a}, then {start_b} to {end_b}",
+                "row": f"the comparison of two periods for {theme}",
+            }
+        case "contrast_products":
+            reviews = _reviews_phrase([("product", row["product"])])
+            return {
+                "problem_reviews": f"number of {reviews} that mention {args['problem_theme']}",
+                "strength_reviews": f"number of {reviews} that mention {args['strength_theme']}",
+                "row": f"the comparison for {reviews}",
+            }
+        case "silent_reviews":
+            reviews = _reviews_phrase([("product", row["product"]), ("rating", row["rating"])])
+            return {
+                "silent_reviews": f"number of {reviews} with no problem or strength mentioned",
+                "reviews": f"number of {reviews}",
+                "share": f"share of {reviews} with no problem or strength mentioned",
+                "row": f"the count of {reviews}",
+            }
+        case "buyer_history":
+            review = f"review {row['review_id']}"
+            return {"rating": f"rating given in {review}", "date": f"date of {review}", "row": f"the buyer history for {review}"}
+        case "rating_mismatch":
+            unusual = stats.HIGH_RATINGS if row["kind"] == "problem" else stats.LOW_RATINGS
+            rated = f"rated {' or '.join(map(str, unusual))}"
+            return {
+                "mismatched_reviews": f"number of reviews {rated} that mention {theme}",
+                "theme_reviews": f"number of reviews that mention {theme}",
+                "share": f"share of reviews mentioning {theme} that are {rated}",
+                "row": f"the ratings that do not match {theme}",
+            }
+        case "emerging_themes":
+            if args.get("window_days") is not None:
+                window = f"the last {args['window_days']} days up to the newest review"
+            else:
+                window = f"the last {args['window_share'] * 100:g}% of the time the reviews cover"
+            return {
+                "recent_reviews": f"number of reviews that mention {theme} in {window}",
+                "previous_reviews": f"number of reviews that mention {theme} in the period of the same length just before {window}",
+                "first_seen": f"date of the first review that mentions {theme}",
+                "row": f"the growth of {theme}",
+            }
+        case "anomalies":
+            day = row["date"]
+            if row["anomaly"] == "spike":
+                count = f"number of reviews written on {day}, an unusually busy day"
+            else:
+                count = f"number of reviews one buyer wrote on {day}"
+            return {"reviews": count, "row": f"the unusual activity on {day}"}
+        case "check_pattern":
+            group = row["group"]
+            return {
+                "support": f"number of {group} that mention {theme}",
+                "share_in_group": f"share of {group} that mention {theme}",
+                "share_in_others": f"share of the other reviews (not {group}) that mention {theme}",
+                "lift": f"how many times more common {theme} is in {group} than in the other reviews",
+                "chance": f"how likely it is that at least this many reviews mentioning {theme} would be among {group} by chance",
+                "row": f"the check of {theme} in {group}",
+            }
+    return {"row": "the report's figures"}
+
+
+def _meaning(call: Mapping[str, Any], column: str, row: Mapping[str, Any]) -> str:
+    """What a value shown to the manager is, e.g. "share of reviews that mention Late delivery". Worked out by code
+    from the tool, the column and the row it came from, so it cannot differ from what was computed."""
+    words = _meanings(call["tool"], call.get("args") or {}, row)
+    return words.get(column) or f"{column.replace('_', ' ')} from {words['row']}"
+
+
+def resolve_value(ref: Any, ctx: Context) -> tuple[str, str, str]:
     """{"ref" (or "tool" and "args"), "row": {column: value}, "column", optional "scope"} -> (the formatted value,
-    what it covers). "row" may be left out when the tool returns a single row. A declared scope must match."""
+    what it covers, what it means in plain words). "row" may be left out when the tool returns a single row. A
+    declared scope must match."""
     table = run_tool(ref, ctx)
     source = ref.get("ref") or ref.get("tool")
     column = ref.get("column")
@@ -178,7 +307,8 @@ def resolve_value(ref: Any, ctx: Context) -> tuple[str, str]:
     scope = scope_of(call, selector)
     if ref.get("scope") is not None:
         _check_declared_scope(ref["scope"], scope, source)
-    return format_value(column, matches[0][table.columns.index(column)]), _describe(scope)
+    row = dict(zip(table.columns, matches[0]))
+    return format_value(column, row[column]), _describe(scope), _meaning(call, column, row)
 
 
 # --- Field checks ----------------------------------------------------------------------------------
@@ -215,7 +345,7 @@ def _plain(block: Mapping, name: str, ctx: Context, errors: list[str]) -> str:
 
 def _filled(block: Mapping, ctx: Context, errors: list[str]) -> tuple[str, list[dict[str, str]]]:
     """The block's "text" with every {placeholder} replaced by a value computed from its source in "values",
-    and the numbers it holds, each with what it covers (shown to the manager next to the text)."""
+    and the numbers it holds, each with what it covers and what it means (shown to the manager next to the text)."""
     text = _text_field(block, "text")
     values = block.get("values", {})
     if not isinstance(values, Mapping):
@@ -234,7 +364,7 @@ def _filled(block: Mapping, ctx: Context, errors: list[str]) -> tuple[str, list[
             filled[name] = resolve_value(values[name], ctx)
         except BlockError as error:
             errors.append(f"placeholder {{{name}}}: {error}")
-    numbers = [{"value": value, "covers": covers} for value, covers in filled.values()]
+    numbers = [{"value": value, "covers": covers, "meaning": meaning} for value, covers, meaning in filled.values()]
     return PLACEHOLDER.sub(lambda match: filled.get(match.group(1), (match.group(0),))[0], text), numbers
 
 
@@ -282,8 +412,8 @@ def _stat(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     label = _plain(block, "label", ctx, errors)
     if "value" not in block:
         raise BlockError('"value" is missing: give a source with "tool", "args", "row" and "column"')
-    value, covers = resolve_value(block["value"], ctx)
-    return {"type": "stat", "label": label, "value": value, "covers": covers}
+    value, covers, meaning = resolve_value(block["value"], ctx)
+    return {"type": "stat", "label": label, "value": value, "covers": covers, "meaning": meaning}
 
 
 def _quotes(block: Mapping, ctx: Context, errors: list[str]) -> dict:
@@ -343,13 +473,16 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
             _fill_empty_months(groups)
         for points in groups.values():
             points.sort(key=lambda point: str(point[0]))
+    names = sorted(groups)
     return {
         "type": block["type"],
         "title": title,
         "x": x,
         "y": y,
         "y_unit": _unit(y),
-        "series": [{"name": name, "points": groups[name]} for name in sorted(groups)],
+        "series": [{"name": name, "points": groups[name]} for name in names],
+        # Ready-to-show text for every value, in the same order as each series' points: the page never calculates.
+        "labels": [[format_value(y, point[1]) for point in groups[name]] for name in names],
         "total_rows": table.total_rows,
     }
 
@@ -479,19 +612,76 @@ def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     ][:ACTION_QUOTES]
     if not quotes and not errors:
         errors.append("none of the cited reviews mentions the themes this action addresses; cite reviews from those themes")
-    ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
-    rank = {s.theme.name: (s.theme.kind, i) for ranked in (ranking.problems, ranking.strengths) for i, s in enumerate(ranked, 1)}
-    not_ranked = [name for name in names if name in _themes_by_name(ctx) and name not in rank]
+    addresses = _addresses(names, ctx)
+    not_ranked = [a["theme"] for a in addresses if a["rank"] is None]
     if not_ranked:
         errors.append(f"theme(s) with no counted reviews: {', '.join(not_ranked)}")
-    addresses = sorted(
-        ({"theme": name, "kind": rank[name][0], "rank": rank[name][1]} for name in names if name in rank),
-        key=lambda a: (a["kind"] != "problem", a["rank"]),
-    )
     return {
         "type": "action", "title": title, "text": text, "numbers": numbers, "addresses": addresses,
         "review_ids": review_ids, "quotes": quotes,
     }
+
+
+def _addresses(names: Sequence[str], ctx: Context) -> list[dict]:
+    """The themes an action addresses, with their rank from the ranking: problems first, then strengths, then any
+    theme with no counted reviews (rank None). A name that is not a theme is left out."""
+    ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
+    rank = {s.theme.name: i for ranked in (ranking.problems, ranking.strengths) for i, s in enumerate(ranked, 1)}
+    by_name = _themes_by_name(ctx)
+    return sorted(
+        ({"theme": name, "kind": by_name[name].kind, "rank": rank.get(name)} for name in names if name in by_name),
+        key=lambda a: (a["rank"] is None, a["kind"] != "problem", a["rank"] or 0),
+    )
+
+
+# --- A failed action is still shown, marked "needs checking" -------------------------------------------
+
+
+def _strings(value: Any) -> list[str]:
+    return list(dict.fromkeys(v for v in value if isinstance(v, str))) if isinstance(value, list) else []
+
+
+def _failed_action(block: Mapping, ctx: Context) -> dict:
+    """What the page still shows of a failed action: title, themes, review ids and a plain reason. Nothing that
+    could put an unchecked number on the page: no title with a typed number, no theme or review id that is not in
+    the data, and no text if the AI typed a number or a number in the text could not be checked."""
+    title, text = block.get("title"), block.get("text")
+    has_title = isinstance(title, str) and bool(title.strip())
+    has_text = isinstance(text, str) and bool(text.strip())
+    typed_in_title = has_title and _typed_number(title, ctx)
+    typed = typed_in_title or (has_text and _typed_number(text, ctx))
+
+    filled, numbers, number_errors = None, [], []
+    if has_text and not typed:
+        try:
+            filled, numbers = _filled(block, ctx, number_errors)
+        except BlockError as error:
+            number_errors.append(str(error))
+
+    themes, review_ids = _strings(block.get("themes")), _strings(block.get("review_ids"))
+    addresses = _addresses(themes, ctx)
+    known_ids = [review_id for review_id in review_ids if review_id in ctx.reviews_by_id]
+    by_name = _themes_by_name(ctx)
+    quoted = any(_counted_ids(by_name[a["theme"]]) & set(known_ids) for a in addresses)
+
+    checks = (  # the first that applies is the reason the manager sees
+        (typed, "The AI typed a number that was not checked against the reviews, so the text is hidden."),
+        (number_errors, "A number in the text could not be checked, so the text is hidden."),
+        (not (has_title and has_text and themes and review_ids), "Its title, text, themes or reviews are missing."),
+        (len(known_ids) < len(review_ids), "It cites a review that is not in the file."),
+        (len(addresses) < len(themes), "It names a theme that was not found in the reviews."),
+        (any(a["rank"] is None for a in addresses), "A theme it addresses has no counted reviews."),
+        (not quoted, "No checked quote from its reviews supports it."),
+    )
+    shown = {
+        "title": title if has_title and not typed_in_title else None,
+        "addresses": addresses,
+        "review_ids": known_ids,
+        "reason": next((reason for applies, reason in checks if applies), "It did not pass the checks."),
+    }
+    if filled is not None and not number_errors:
+        shown |= {"text": filled, "numbers": numbers}
+    return shown
 
 
 RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
@@ -579,9 +769,27 @@ def _over_the_page_cap(blocks: Sequence[Any]) -> dict[int, str]:
     return capped
 
 
+def _in_priority_order(report: list[dict]) -> list[dict]:
+    """The report with the actions page in priority order, decided by code, never by the agent: by the
+    highest-ranked theme each action addresses (problems before strengths, as everywhere), ties by title;
+    failed actions last, in the same order among themselves. Blocks on other pages keep their places."""
+
+    def priority(block: dict) -> tuple:
+        failed = block["type"] != "action"
+        top = (block["addresses"] or [{"rank": None}])[0]  # _addresses puts the highest-ranked theme first
+        if top["rank"] is None:
+            return (failed, True)
+        return (failed, False, top["kind"] != "problem", top["rank"], (block["title"] or "").casefold())
+
+    actions = iter(sorted((block for block in report if block["page"] == "actions"), key=priority))
+    return [next(actions) if block["page"] == "actions" else block for block in report]
+
+
 def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
-    """Page data: the agent's report (failing blocks replaced by a flagged notice), the full ranking and
-    the flagged items. The ranking and the flagged items are always added; the agent cannot remove them."""
+    """Page data: the agent's report (failing blocks replaced by a flagged notice, which for a failed action also
+    carries what can safely be shown of it; actions in priority order), the full ranking and the flagged items. The
+    ranking and the flagged items are always added; the agent cannot remove them. Insight blocks over the page cap
+    are left out and listed in "left_out"."""
     report, left_out = [], []
     capped = _over_the_page_cap(blocks)
     for index, block in enumerate(blocks):
@@ -591,13 +799,17 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
         rendered, errors = render_block(block, ctx)
         if not errors:
             report.append(rendered)
-        else:
-            report.append({
-                "type": "flagged_block",
-                "reason": FAILED_BLOCK_REASON,  # for managers
-                "errors": errors,  # technical, for the team
-                "page": page_of(block) or "issues",  # a block with no valid page still has somewhere to go
-            })
+            continue
+        flagged_block = {
+            "type": "flagged_block",
+            "reason": FAILED_BLOCK_REASON,  # for managers
+            "errors": errors,  # technical, for the team
+            "page": page_of(block) or "issues",  # a block with no valid page still has somewhere to go
+        }
+        if isinstance(block, Mapping) and block.get("type") == "action":
+            flagged_block |= _failed_action(block, ctx)  # with its own, more exact reason
+        report.append(flagged_block)
+    report = _in_priority_order(report)
     # Cross-analysis findings, strongest first (code decides the order): for the patterns page and the home summary.
     patterns = sorted(
         (
@@ -608,8 +820,15 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
         key=lambda p: (p["grade"] != "strong", -p["support"]),
     )
     ranking, flagged = _ranking_section(ctx), _flagged_section(ctx)
+    totals = {
+        "reviews_analysed": len(ctx.reviews_by_id),
+        "smaller_problems": sum(not entry["main"] for entry in ranking["problems"]),
+        "smaller_strengths": sum(not entry["main"] for entry in ranking["strengths"]),
+        "needs_checking": len(flagged),
+        "failed_actions": sum(b["type"] == "flagged_block" and b["page"] == "actions" for b in report),
+    }
     return {
-        "totals": {"reviews_analysed": len(ctx.reviews_by_id)},
+        "totals": totals,
         "report": report,
         "patterns": patterns,
         "ranking": ranking,
@@ -619,8 +838,7 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
     }
 
 
-RANKING_QUOTES = 2  # checked quotes per theme card on Issues and Strengths
-FAILED_BLOCK_REASON ="This part of the report could not be checked against the reviews, so it is not shown."
+FAILED_BLOCK_REASON = "This part of the report could not be checked against the reviews, so it is not shown."
 
 
 def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: list[dict]) -> dict[str, dict]:
@@ -643,11 +861,29 @@ def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: lis
     }
 
 
+RANKING_QUOTES = 2  # checked quotes code attaches to each ranked theme
+
+
+def _theme_quotes(theme: Theme) -> list[dict]:
+    """Up to RANKING_QUOTES counted quotes for a theme: one per review first (in review id order), then a second
+    quote from the same review if there is room. The same quote is never shown twice."""
+    unique = {(o.review_id, o.quote): o for o in theme.observations if o.status in COUNTED_STATUSES}
+    counted = sorted(unique.values(), key=lambda o: o.review_id)
+    first: dict[str, Observation] = {}
+    for o in counted:
+        first.setdefault(o.review_id, o)
+    chosen = [*first.values(), *(o for o in counted if first[o.review_id] is not o)][:RANKING_QUOTES]
+    return [
+        {"review_id": o.review_id, "quote": o.quote, "resolved_by_vote": o.status == "resolved_by_vote"} for o in chosen
+    ]
+
+
 def _ranking_section(ctx: Context) -> dict:
     ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
 
-    def entry(s: stats.ThemeStats, main: bool) -> dict:
+    def entry(rank: int, s: stats.ThemeStats, main: bool) -> dict:
         return {
+            "rank": rank,  # place among themes of the same kind, from 1; the same number actions show
             "theme": s.theme.name,
             "kind": s.theme.kind,
             "review_count": s.review_count,
@@ -656,16 +892,12 @@ def _ranking_section(ctx: Context) -> dict:
             "review_ids": list(s.review_ids),
             "main": main,
             "resolved_by_vote": sum(1 for o in s.theme.observations if o.status == "resolved_by_vote"),
-            # Checked quotes for the theme's card (the page highlights them in the review text).
-            "quotes": [
-                {"review_id": o.review_id, "quote": o.quote, "resolved_by_vote": o.status == "resolved_by_vote"}
-                for o in s.theme.observations
-                if o.status in COUNTED_STATUSES
-            ][:RANKING_QUOTES],
+            "quotes": _theme_quotes(s.theme),
         }
 
+    # main: the top themes that are big enough are cards; the rest go under "More topics" (stats.main_flags).
     return {
-        kind: [entry(s, main) for s, main in zip(ranked, stats.main_flags(ranked))]
+        kind: [entry(rank, s, main) for rank, (s, main) in enumerate(zip(ranked, stats.main_flags(ranked)), 1)]
         for kind, ranked in (("problems", ranking.problems), ("strengths", ranking.strengths))
     }
 

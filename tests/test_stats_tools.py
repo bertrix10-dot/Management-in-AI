@@ -414,7 +414,9 @@ def test_theme_no_more_common_in_the_group_is_not_a_pattern():
         ({"kind": "product", "value": "Hoodie", "start": None, "end": None}, 8, "Hoodie reviews"),
         ({"kind": "period", "value": None, "start": "2026-05-01", "end": "2026-05-31"}, 8, "reviews from 2026-05-01 to 2026-05-31"),
         ({"kind": "rating", "value": "1", "start": None, "end": None}, 8, "1-star reviews"),
-        ({"kind": "rating", "value": "4-5", "start": None, "end": None}, 12, "4-5-star reviews"),
+        ({"kind": "rating", "value": "4-5", "start": None, "end": None}, 12, "4–5 star reviews"),
+        ({"kind": "rating", "value": "1-2", "start": None, "end": None}, 8, "1–2 star reviews"),
+        ({"kind": "rating", "value": "4-4", "start": None, "end": None}, 12, "4-star reviews"),
         ({"kind": "buyer_type", "value": "returning", "start": None, "end": None}, 2, "reviews by returning buyers"),
     ],
 )
