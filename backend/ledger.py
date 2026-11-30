@@ -13,6 +13,12 @@ from backend.extract import COUNTED_STATUSES, Observation
 from backend.loader import Review
 from backend.themes import Theme
 
+# PROVISIONAL (NOTES.md): a ledger is read at a glance.
+MAX_INSIGHT_WORDS = 40  # per text or highlight block: one or two sentences
+MAX_INSIGHTS_PER_PAGE = 6  # insight blocks per page (headings and pattern cards do not count)
+MAX_TABLE_ROWS = 8  # bigger tables go back to the agent: filter them or use a chart
+PIE_SLICES = 4  # a pie shows the top 4 and adds up the rest as "Other"
+INSIGHT_TYPES = ("text", "highlight", "stat", "quotes", "table", "bar_chart", "line_chart", "pie_chart")
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -265,6 +271,10 @@ def _heading(block: Mapping, ctx: Context, errors: list[str]) -> dict:
 
 def _paragraph(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # text and highlight
     text, numbers = _filled(block, ctx, errors)
+    if len(text.split()) > MAX_INSIGHT_WORDS:
+        errors.append(
+            f"'text' is too long ({len(text.split())} words); write at most {MAX_INSIGHT_WORDS} words, one or two sentences"
+        )
     return {"type": block["type"], "text": text, "review_ids": _review_ids(block, ctx, errors), "numbers": numbers}
 
 
@@ -292,6 +302,11 @@ def _quotes(block: Mapping, ctx: Context, errors: list[str]) -> dict:
 def _table(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     title = _plain(block, "title", ctx, errors)
     table = run_tool(block.get("source"), ctx)
+    if table.total_rows > MAX_TABLE_ROWS:
+        raise BlockError(
+            f"a table may have at most {MAX_TABLE_ROWS} rows (this one has {table.total_rows}); filter it (e.g. with "
+            "where), or show it as a bar chart or pie chart"
+        )
     return {
         "type": "table",
         "title": title,
@@ -360,6 +375,44 @@ def _fill_empty_months(groups: dict[str, list]) -> None:
     for points in groups.values():
         present = {point[0] for point in points}
         points.extend([m, 0] for m in every_month if m not in present)
+
+
+def _pie(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    """Shares of a whole: the top PIE_SLICES rows of a tool result and the rest added up as "Other", all by code."""
+    title = _plain(block, "title", ctx, errors)
+    table = run_tool(block.get("source"), ctx)
+    x, y = block.get("x"), block.get("y")
+    for name, column in (("x", x), ("y", y)):
+        if column not in table.columns:
+            raise BlockError(f"{name!r}: no column {column!r}; columns are {', '.join(table.columns)}")
+    if table.total_rows > len(table.rows):
+        raise BlockError(
+            f"the source has {table.total_rows} rows but only the first {len(table.rows)} are available, so \"Other\" "
+            "would be wrong; filter it (e.g. with where)"
+        )
+    x_at, y_at = table.columns.index(x), table.columns.index(y)
+    if _unit(y) != "number" or not all(isinstance(r[y_at], int) and not isinstance(r[y_at], bool) and r[y_at] >= 0 for r in table.rows):
+        raise BlockError(f"'y': a pie needs counts (whole numbers such as reviews), not {y!r}")
+    rows = sorted(((str(r[x_at]), r[y_at]) for r in table.rows if r[y_at] > 0), key=lambda row: (-row[1], row[0]))
+    if not rows:
+        raise BlockError("the source has nothing to show: every count is 0")
+    top, rest = rows[:PIE_SLICES], rows[PIE_SLICES:]
+    slices = top + ([("Other", sum(value for _, value in rest))] if rest else [])
+    total = sum(value for _, value in rows)
+    caption = (
+        "Each slice is a share of all mentions: one review can mention several themes."
+        if x == "theme"
+        else f"Each slice is a share of the total ({total} {y.replace('_', ' ')})."
+    )
+    return {
+        "type": "pie_chart",
+        "title": title,
+        "x": x,
+        "y": y,
+        "slices": [{"label": label, "value": value, "share": format_value("share", value / total)} for label, value in slices],
+        "total": total,
+        "caption": caption,
+    }
 
 
 PATTERN_QUOTES = 2  # checked quotes code attaches to each pattern
@@ -450,6 +503,7 @@ RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
     "table": _table,
     "bar_chart": _chart,
     "line_chart": _chart,
+    "pie_chart": _pie,
     "pattern": _pattern,
     "action": _action,
 }
@@ -501,18 +555,39 @@ def check_blocks(blocks: Any, ctx: Context) -> list[str]:
     """Every problem in the agent's draft, numbered by block, to send back for a redraft."""
     if not isinstance(blocks, list):
         return ["the report must be a list of blocks"]
+    capped = _over_the_page_cap(blocks)
     messages = []
     for number, block in enumerate(blocks, 1):
         kind = block.get("type") if isinstance(block, Mapping) else None
-        messages += [f"block {number} ({kind}): {error}" for error in render_block(block, ctx)[1]]
+        errors = render_block(block, ctx)[1] + ([capped[number - 1]] if number - 1 in capped else [])
+        messages += [f"block {number} ({kind}): {error}" for error in errors]
     return messages
+
+
+def _over_the_page_cap(blocks: Sequence[Any]) -> dict[int, str]:
+    """Insight blocks beyond MAX_INSIGHTS_PER_PAGE on a page, by position, with the message for the agent."""
+    per_page: Counter = Counter()
+    capped = {}
+    for index, block in enumerate(blocks):
+        page = page_of(block)
+        if isinstance(block, Mapping) and block.get("type") in INSIGHT_TYPES and page:
+            per_page[page] += 1
+            if per_page[page] > MAX_INSIGHTS_PER_PAGE:
+                capped[index] = (
+                    f"the {page} page already has {MAX_INSIGHTS_PER_PAGE} insights; keep only the most important ones"
+                )
+    return capped
 
 
 def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
     """Page data: the agent's report (failing blocks replaced by a flagged notice), the full ranking and
     the flagged items. The ranking and the flagged items are always added; the agent cannot remove them."""
-    report = []
-    for block in blocks:
+    report, left_out = [], []
+    capped = _over_the_page_cap(blocks)
+    for index, block in enumerate(blocks):
+        if index in capped:  # still over the cap after the redrafts: left out, but listed
+            left_out.append({"type": block.get("type"), "page": page_of(block), "reason": capped[index]})
+            continue
         rendered, errors = render_block(block, ctx)
         if not errors:
             report.append(rendered)
@@ -540,10 +615,12 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
         "ranking": ranking,
         "flagged": flagged,
         "reviews": _cited_reviews(ctx, report, ranking, flagged),
+        "left_out": left_out,  # insight blocks over the page cap: not shown, listed for the team
     }
 
 
-FAILED_BLOCK_REASON = "This part of the report could not be checked against the reviews, so it is not shown."
+RANKING_QUOTES = 2  # checked quotes per theme card on Issues and Strengths
+FAILED_BLOCK_REASON ="This part of the report could not be checked against the reviews, so it is not shown."
 
 
 def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: list[dict]) -> dict[str, dict]:
@@ -569,7 +646,7 @@ def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: lis
 def _ranking_section(ctx: Context) -> dict:
     ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
 
-    def entry(s: stats.ThemeStats) -> dict:
+    def entry(s: stats.ThemeStats, main: bool) -> dict:
         return {
             "theme": s.theme.name,
             "kind": s.theme.kind,
@@ -577,11 +654,20 @@ def _ranking_section(ctx: Context) -> dict:
             "share": format_value("share", s.share),
             "average_rating": format_value("average_rating", s.average_rating),
             "review_ids": list(s.review_ids),
-            "main": stats.is_main(s),
+            "main": main,
             "resolved_by_vote": sum(1 for o in s.theme.observations if o.status == "resolved_by_vote"),
+            # Checked quotes for the theme's card (the page highlights them in the review text).
+            "quotes": [
+                {"review_id": o.review_id, "quote": o.quote, "resolved_by_vote": o.status == "resolved_by_vote"}
+                for o in s.theme.observations
+                if o.status in COUNTED_STATUSES
+            ][:RANKING_QUOTES],
         }
 
-    return {"problems": [entry(s) for s in ranking.problems], "strengths": [entry(s) for s in ranking.strengths]}
+    return {
+        kind: [entry(s, main) for s, main in zip(ranked, stats.main_flags(ranked))]
+        for kind, ranked in (("problems", ranking.problems), ("strengths", ranking.strengths))
+    }
 
 
 def _flagged_section(ctx: Context) -> list[dict]:

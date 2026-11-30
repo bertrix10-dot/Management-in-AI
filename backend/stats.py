@@ -60,8 +60,17 @@ MAIN_MIN_SHARE = 0.01  # ...and at least this share of all reviews. Smaller them
 
 
 def is_main(stats: ThemeStats) -> bool:
-    """True if the theme belongs in the main list of the ledger; False if it goes in the collapsed section."""
+    """True if the theme is big enough for the main list of the ledger; False if it goes in the collapsed section."""
     return stats.review_count >= MAIN_MIN_REVIEWS and stats.share >= MAIN_MIN_SHARE
+
+
+MAIN_MAX_CARDS = 5  # PROVISIONAL (NOTES.md): at most this many cards per page; the rest go under "More topics"
+
+
+def main_flags(ranked: Sequence[ThemeStats]) -> list[bool]:
+    """For one ranked list (problems or strengths): which themes are cards in the main list. The top
+    MAIN_MAX_CARDS that are also big enough; everything else is collapsed, never dropped."""
+    return [is_main(s) and index < MAIN_MAX_CARDS for index, s in enumerate(ranked)]
 
 
 # --- Analysis tools for the report agent ---------------------------------------------------------

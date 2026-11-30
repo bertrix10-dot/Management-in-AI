@@ -21,7 +21,7 @@
         <h1>Turn customer reviews into strategic actions</h1>
         <p class="intro">Upload your reviews, see what matters most, and get actions you can act on.</p>
 
-        <div class="steps">
+        <div class="steps steps-single">
           <section class="card upload">
             <p class="step">STEP 1</p>
             <h2>Upload reviews</h2>
@@ -37,51 +37,19 @@
                 <span>📄 <span id="file-name"></span></span>
                 <strong id="file-status" role="status"></strong>
               </div>
-              <small>[N] reviews ready · [N] skipped (could not be read)</small>
+              <small id="file-counts">[N] reviews ready · [N] skipped (could not be read)</small>
             </div>
+            <!-- Sends the file to /api/analyze, waits for the analysis and opens Issues with the results (app.js). -->
             <button type="button" class="button button-teal" id="analyse" disabled>Analyse reviews</button>
+            <p class="analysis-status" id="analysis-status" role="status" hidden></p>
           </section>
-
-          <section class="card findings">
-            <p class="step">STEP 2</p>
-            <h2>Issues and strengths identified</h2>
-            <ul>
-              <li><span>Problem 1 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
-              <li><span>Problem 2 · [Short label]</span> <span class="badge badge-problem">[N]</span></li>
-              <li><span>Strength 1 · [Short label]</span> <span class="badge badge-strength">[N]</span></li>
-            </ul>
-            <p class="warning">⚠ [N] items need checking</p>
-            <button type="button" class="button button-white" data-go="issues">View issues</button>
-          </section>
-
-          <section class="card actions">
-            <p class="step">STEP 3</p>
-            <h2>Strategic actions</h2>
-            <ul>
-              <li>
-                <p><strong class="priority">Priority 1</strong> · Action 1</p>
-                <small>Fixes problem 1 · [Short label]</small>
-              </li>
-              <li>
-                <p><strong class="priority">Priority 2</strong> · Action 2</p>
-                <small>Fixes problem 2 · [Short label]</small>
-              </li>
-              <li>
-                <p><strong class="strength">Strength</strong> · Action 3</p>
-                <small>Builds on strength 1 · [Short label]</small>
-              </li>
-            </ul>
-            <button type="button" class="button button-navy" data-go="actions">See all actions</button>
+          <!-- Rows of the uploaded file that could not be read: skipped, never counted. -->
+          <section class="skipped" id="skipped" hidden>
+            <h2>Could not be read</h2>
+            <p>These rows were skipped and are not counted anywhere.</p>
+            <ul></ul>
           </section>
         </div>
-
-        <section class="download">
-          <div>
-            <h2>Download for business owners</h2>
-            <p>Save the full report as a PDF.</p>
-          </div>
-          <button type="button" class="button button-navy" data-print>Download PDF report</button>
-        </section>
       </div>
     </section>
 
@@ -102,6 +70,7 @@
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
           <button type="button" class="title-link" data-go="actions">Strategic actions</button>
         </div>
+        <h2 class="page-question">What customers complain about</h2>
         <p class="lead">The problems that come up most, each with a checked quote from a review.</p>
         <p class="legend">
           <span class="key key-problem">Problem</span>
@@ -123,7 +92,7 @@
         </article>
         <details class="smaller">
           <summary>
-            <span>+ [N] smaller topics (too few reviews for the main list)</span>
+            <span>+ [N] more topics</span>
             <span class="when-closed">Show ▾</span>
             <span class="when-open">Hide ▴</span>
           </summary>
@@ -156,6 +125,7 @@
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="home">← Back to home</button>
+          <button type="button" class="button button-navy" data-print>⤓ Download PDF report</button>
           <button type="button" class="button button-teal" data-go="strengths">See strengths →</button>
         </div>
       </div>
@@ -178,6 +148,7 @@
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
           <button type="button" class="title-link" data-go="actions">Strategic actions</button>
         </div>
+        <h2 class="page-question">What customers praise</h2>
         <p class="lead">The strengths that come up most, each with a checked quote from a review.</p>
         <p class="legend">
           <span class="key key-strength">Strength</span>
@@ -193,7 +164,7 @@
 
         <details class="smaller">
           <summary>
-            <span>+ [N] smaller topics (too few reviews for the main list)</span>
+            <span>+ [N] more topics</span>
             <span class="when-closed">Show ▾</span>
             <span class="when-open">Hide ▴</span>
           </summary>
@@ -225,6 +196,7 @@
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="issues">← Back to issues</button>
+          <button type="button" class="button button-navy" data-print>⤓ Download PDF report</button>
           <button type="button" class="button button-teal" data-go="patterns">See correlations &amp; trends →</button>
         </div>
       </div>
@@ -276,6 +248,7 @@
 
         <div class="page-buttons">
           <button type="button" class="button button-outline" data-go="strengths">← Back to strengths</button>
+          <button type="button" class="button button-navy" data-print>⤓ Download PDF report</button>
           <button type="button" class="button button-teal" data-go="actions">See strategic actions →</button>
         </div>
       </div>

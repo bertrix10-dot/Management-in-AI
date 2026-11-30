@@ -5,7 +5,7 @@ import pytest
 
 from backend.extract import Observation
 from backend.loader import Review
-from backend.stats import ThemeStats, is_main, rank_themes, theme_stats, theme_summary
+from backend.stats import MAIN_MAX_CARDS, ThemeStats, is_main, main_flags, rank_themes, theme_stats, theme_summary
 from backend.themes import Theme
 
 
@@ -127,3 +127,15 @@ def test_theme_summary_refuses_unknown_or_all_flagged_themes():
         theme_summary("Missing", [], REVIEWS)
     with pytest.raises(ValueError, match="no counted"):
         theme_summary("Late", [theme("Late", obs("R1", status="flagged"))], REVIEWS)
+
+
+def test_main_list_is_at_most_the_top_five():
+    # A ledger is read fast: only the top themes are cards, the rest go under "More topics".
+    many = [stats_with(10 - i, 0.5) for i in range(MAIN_MAX_CARDS + 2)]
+
+    assert MAIN_MAX_CARDS == 5
+    assert main_flags(many) == [True] * 5 + [False, False]
+
+
+def test_main_list_still_needs_the_threshold():
+    assert main_flags([stats_with(10, 0.5), stats_with(2, 0.5)]) == [True, False]

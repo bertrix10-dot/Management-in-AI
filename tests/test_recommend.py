@@ -239,3 +239,10 @@ def test_agent_can_check_a_pattern_with_a_tool():
 def test_agent_is_told_actions_need_a_title_and_reviews_from_their_themes():
     assert "- action: title" in INSTRUCTIONS
     assert "from the themes it addresses" in INSTRUCTIONS
+
+
+def test_agent_is_told_to_keep_the_ledger_short_and_use_pies():
+    assert "at most 40 words" in INSTRUCTIONS
+    assert "at most 6 insights" in INSTRUCTIONS
+    assert "at most 8 rows" in INSTRUCTIONS
+    assert "pie_chart" in INSTRUCTIONS

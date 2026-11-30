@@ -522,3 +522,103 @@ def test_month_line_chart_shows_empty_months_as_zero():
              "x": "month", "y": "reviews", "series": "theme"}
 
     assert render(block, ctx)["series"] == [{"name": "Late", "points": [["2026-01", 1], ["2026-02", 0], ["2026-03", 1]]}]
+
+
+def test_ranking_entries_carry_checked_quotes_for_the_cards():
+    # The Issues and Strengths cards show a review with its quote highlighted.
+    page = build_ledger([], CTX)
+
+    late = next(p for p in page["ranking"]["problems"] if p["theme"] == "Late delivery")
+    assert late["quotes"] == [
+        {"review_id": "R1", "quote": "Arrived late", "resolved_by_vote": False},
+        {"review_id": "R2", "quote": "Late again", "resolved_by_vote": False},
+    ]
+    comfort = page["ranking"]["strengths"][0]
+    assert comfort["quotes"][1] == {"review_id": "R4", "quote": "Comfortable", "resolved_by_vote": True}
+
+
+# --- readable at a glance: short insights, few of them, small tables, pie charts --------------------------
+
+
+def words(n):
+    return " ".join(["word"] * n)
+
+
+def test_insight_of_at_most_forty_words_passes():
+    render({"type": "text", "text": words(40), "review_ids": ["R1"]})
+
+
+def test_insight_over_forty_words_is_sent_back():
+    assert "too long" in errors_of({"type": "highlight", "text": words(41), "review_ids": ["R1"]})
+
+
+def test_at_most_six_insights_per_page():
+    blocks = [{"type": "heading", "text": "Fit", "page": "issues"}] + [
+        {"type": "text", "text": "Fit complaints recur.", "review_ids": ["R1"], "page": "issues"} for _ in range(7)
+    ] + [{"type": "text", "text": "Customers like comfort.", "review_ids": ["R3"], "page": "strengths"}]
+
+    errors = check_blocks(blocks, CTX)
+
+    assert len(errors) == 1, "headings and other pages do not count"
+    assert errors[0].startswith("block 8 (text): ") and "already has 6 insights" in errors[0]
+
+
+def test_table_of_more_than_eight_rows_is_sent_back():
+    many = [Theme(f"Theme {i:02}", "problem", (obs("R1", "x"),)) for i in range(10)]
+    ctx = Context(themes=many, reviews_by_id=REVIEWS)
+    block = {"type": "table", "title": "All themes", "source": {"tool": "crosstab", "args": {"a": "theme", "b": "product"}}}
+
+    assert "at most 8 rows" in errors_of(block, ctx)
+
+
+# Pie charts: R09-R20 are Jacket reviews in the pattern data. Theme A is in 6 of them, B in 5, ... F in 1.
+PIE_THEMES = [
+    Theme(name, "problem", tuple(obs(f"R{n:02}", "x") for n in range(9, 9 + count)))
+    for name, count in [("A", 6), ("B", 5), ("C", 4), ("D", 3), ("E", 2), ("F", 1)]
+]
+PIE_CTX = Context(themes=PIE_THEMES, reviews_by_id=PATTERN_REVIEWS)
+JACKET_PIE = {
+    "type": "pie_chart",
+    "title": "Jacket problems",
+    "source": {"tool": "crosstab", "args": {"a": "theme", "b": "product", "where": {"product": "Jacket"}}},
+    "x": "theme",
+    "y": "reviews",
+}
+
+
+def test_pie_shows_the_top_four_and_adds_up_the_rest_as_other():
+    pie = render(JACKET_PIE, PIE_CTX)
+
+    assert [(s["label"], s["value"], s["share"]) for s in pie["slices"]] == [
+        ("A", 6, "29%"), ("B", 5, "24%"), ("C", 4, "19%"), ("D", 3, "14%"), ("Other", 3, "14%"),
+    ]
+    assert pie["total"] == 21
+    assert "one review can mention several" in pie["caption"], "slices are shares of mentions, not of reviews"
+
+
+def test_pie_with_four_slices_or_fewer_has_no_other():
+    ctx = Context(themes=PIE_THEMES[:3], reviews_by_id=PATTERN_REVIEWS)
+
+    assert [s["label"] for s in render(JACKET_PIE, ctx)["slices"]] == ["A", "B", "C"]
+
+
+def test_pie_needs_counts_not_shares():
+    block = {"type": "pie_chart", "title": "Overlap", "source": {"tool": "co_occurrence", "args": {"theme": "Late delivery"}},
+             "x": "theme", "y": "share"}
+
+    assert "counts" in errors_of(block)
+
+
+def test_pie_from_a_cut_table_is_sent_back():
+    many = [Theme(f"Theme {i:02}", "problem", (obs("R1", "x"),)) for i in range(MAX_ROWS + 5)]
+    block = {"type": "pie_chart", "title": "T", "source": {"tool": "crosstab", "args": {"a": "theme", "b": "product"}}, "x": "theme", "y": "reviews"}
+
+    assert "Other" in errors_of(block, Context(themes=many, reviews_by_id=REVIEWS))
+
+
+def test_main_flags_in_the_page_data_follow_the_top_five_rule():
+    themes = [Theme(f"T{i}", "problem", tuple(obs(f"R{n:02}", "x") for n in range(1, 4 + i))) for i in range(7)]
+
+    problems = build_ledger([], Context(themes=themes, reviews_by_id=PATTERN_REVIEWS))["ranking"]["problems"]
+
+    assert [p["main"] for p in problems] == [True] * 5 + [False, False]

@@ -1,6 +1,7 @@
 # Tests for llm.py, with a fake client: these tests never call the real model and never need the API key.
 from types import SimpleNamespace
 
+import httpx
 import openai
 import pytest
 
@@ -235,3 +236,52 @@ def test_usage_is_counted_per_model():
     assert llm.USAGE["small-one"] == {"calls": 2, "input_tokens": 240, "output_tokens": 60}
     llm.reset_usage()
     assert llm.USAGE == {}
+
+
+# --- retries for network hiccups (the first full Test A stopped on one) --------------------------------------
+
+
+
+class FlakyClient:
+    """Fails with the given errors first, then answers."""
+
+    def __init__(self, *errors):
+        self.responses = self
+        self.calls = 0
+        self._errors = list(errors)
+
+    def create(self, **kwargs):
+        self.calls += 1
+        if self._errors:
+            raise self._errors.pop(0)
+        return SimpleNamespace(output=[message(text('{"kind": "problem"}'))])
+
+
+def connection_error():
+    return openai.APIConnectionError(request=httpx.Request("POST", "https://api.openai.com/v1/responses"))
+
+
+def test_a_dropped_connection_is_retried(monkeypatch):
+    monkeypatch.setattr(llm, "RETRY_WAIT_SECONDS", 0)
+    client = FlakyClient(connection_error(), connection_error())
+
+    assert ask_json("i", "p", SCHEMA, model="m", client=client) == {"kind": "problem"}
+    assert client.calls == 3
+
+
+def test_retries_stop_after_the_limit(monkeypatch):
+    monkeypatch.setattr(llm, "RETRY_WAIT_SECONDS", 0)
+    client = FlakyClient(*[connection_error() for _ in range(llm.NETWORK_RETRIES + 1)])
+
+    with pytest.raises(LLMError, match="APIConnectionError"):
+        ask_json("i", "p", SCHEMA, model="m", client=client)
+    assert client.calls == 1 + llm.NETWORK_RETRIES
+
+
+def test_other_errors_are_not_retried(monkeypatch):
+    monkeypatch.setattr(llm, "RETRY_WAIT_SECONDS", 0)
+    client = FlakyClient(openai.OpenAIError("something else"))
+
+    with pytest.raises(LLMError):
+        ask_json("i", "p", SCHEMA, model="m", client=client)
+    assert client.calls == 1

@@ -34,6 +34,7 @@ h1 { font-size: 34px; line-height: 1.2; }
 
 /* The three step cards */
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 20px; }
+.steps-single { grid-template-columns: minmax(0, 520px); } /* Home has only the upload card */
 .card { display: flex; flex-direction: column; min-height: 425px; padding: 22px; border-radius: 14px; }
 .card h2 { margin: 4px 0 14px; font-size: 22px; line-height: 1.3; }
 .step { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; }
@@ -203,4 +204,80 @@ mark { padding: 2px 5px; border-radius: 4px; }
   .report { break-inside: auto; page-break-inside: auto; } /* a long report may run over several pages */
   /* Keep headings with what follows them */
   .section-title, .section-note { break-after: avoid; page-break-after: avoid; }
+  .report-heading { break-after: avoid; page-break-after: avoid; }
+  .chart-box, .table-box, .stat-block, .highlight { break-inside: avoid; page-break-inside: avoid; }
 }
+
+/* --- Results drawn by app.js after an analysis ------------------------------------------------------------ */
+
+/* Home: waiting message, errors, rows that could not be read */
+.analysis-status { margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: #eaf4f2; color: var(--teal); font-size: 13.5px; font-weight: 700; }
+.analysis-status.failed { background: #fde4e2; color: #a52f23; }
+.skipped { padding: 18px 20px; border: 1px solid #efb84c; border-radius: 14px; background: #fffae9; }
+.skipped h2 { font-size: 16px; }
+.skipped p { font-size: 13px; color: var(--grey); }
+.skipped ul { margin-top: 8px; font-size: 13px; }
+.skipped li + li { margin-top: 4px; }
+
+/* Cards and review texts */
+.card-facts { margin-bottom: 8px; font-size: 12.5px; color: var(--grey); }
+.review-text { line-height: 1.6; }
+.review-text + .review-text { margin-top: 8px; }
+.vote-mark { display: inline-block; padding: 0 7px; border-radius: 999px; background: #e7ecf5; color: var(--navy); font-size: 11.5px; font-weight: 700; line-height: 18px; white-space: nowrap; }
+.empty-note { margin-top: 14px; font-size: 14px; color: var(--grey); }
+
+/* The report agent's blocks */
+.report-filled { padding: 0; border: 0; background: none; }
+.report-filled > * + * { margin-top: 14px; }
+.report-heading { font-size: 17px; }
+.report-text p, .highlight p { font-size: 14.5px; }
+.highlight { padding: 12px 16px; border-left: 4px solid var(--teal); border-radius: 8px; background: #eaf4f2; font-weight: 700; }
+.numbers-note { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--grey); }
+.stat-block { display: flex; flex-direction: column; padding: 14px 18px; }
+.stat-value { font-size: 28px; line-height: 1.2; }
+.stat-label { font-size: 14px; }
+.report-quotes { padding: 12px 16px; border-left: 3px solid var(--teal); border-radius: 3px; background: var(--white); }
+.notice { padding: 10px 14px; border: 1px solid #efb84c; border-radius: 8px; background: #fffae9; color: #7a4510; font-size: 13.5px; }
+
+/* Tables */
+.table-box, .chart-box { padding: 14px 18px; overflow-x: auto; }
+.table-box h4, .chart-box h4 { margin-bottom: 8px; font-size: 15px; }
+.table-box table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table-box th { text-align: left; text-transform: capitalize; color: var(--grey); }
+.table-box th, .table-box td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+
+/* Bar charts */
+.series-name { margin-top: 10px; font-size: 13px; font-weight: 700; }
+.bars li { display: grid; grid-template-columns: minmax(90px, 32%) 1fr auto; align-items: center; gap: 10px; padding: 4px 0; font-size: 13px; }
+.bar-label { overflow-wrap: anywhere; }
+.bar-track { height: 12px; border-radius: 6px; background: var(--background); }
+.bar { display: block; height: 100%; border-radius: 6px; background: var(--teal); }
+#issues .bar { background: var(--red); }
+#strengths .bar { background: var(--green); }
+
+/* Line charts */
+.line-chart { width: 100%; height: auto; }
+.axis-line { stroke: var(--line); stroke-width: 1; }
+.axis-label { font-size: 11px; fill: var(--grey); }
+.series-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 12.5px; }
+.legend-key::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--colour); }
+
+/* Page questions under the titles of Issues and Strengths */
+.page-question { margin-top: 10px; font-size: 22px; }
+
+/* Pie charts: side by side when they follow each other */
+.pie-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.pie-box { padding: 14px 18px; }
+.pie-box h4 { margin-bottom: 8px; font-size: 15px; }
+.pie-chart { display: block; width: 160px; height: 160px; margin: 0 auto 8px; }
+.pie-legend { font-size: 13px; }
+.pie-legend li + li { margin-top: 3px; }
+.pie-legend .legend-key::before { width: 11px; height: 11px; border-radius: 2px; }
+
+/* Patterns and actions */
+.pattern .comparison { font-weight: 700; }
+.grade-strong { background: var(--teal); }
+.grade-possible { background: #b8860b; }
+.badge-check { background: #b95c0a; }
+.needs-checking { border-color: #efb84c; background: #fffae9; }

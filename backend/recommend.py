@@ -33,8 +33,11 @@ Your answer is a list of blocks. Block types and the fields they use (set every 
 - text, highlight: text, review_ids. A highlight is a short "act on this first" callout.
 - stat: label, value.
 - quotes: review_ids (their verified quotes are shown).
-- table: title, source.
+- table: title, source. At most 8 rows: filter the tool result, or use a chart.
 - bar_chart, line_chart: title, source, x, y, and series if the chart has several lines or bar groups.
+- pie_chart: title, source, x (the column that names the slices), y (a column of counts, such as reviews). Code \
+keeps the 4 biggest slices and adds up the rest as "Other". Use it to show how something splits, e.g. the main \
+problems of one product (crosstab of theme by product, filtered to that product); one pie per product reads well.
 - pattern: theme, group, text. A pattern says the theme is more common in a group of reviews than in the other \
 reviews. The group is another theme (kind "theme", value: its name), a product ("product"), a period ("period", \
 with start and end), a rating or range of ratings ("rating", value like "1" or "4-5") or a buyer type \
@@ -54,6 +57,9 @@ Rules:
 - Only write what the reviews and tool results show. Do not guess at business consequences (sales, conversion, \
 returns) or at causes the reviews do not state. If a cause seems likely, say it is a possibility and cite the \
 reviews that point to it.
+- Keep the ledger short: a manager reads it at a glance. A text or highlight is one or two sentences, at most 40 \
+words. Each page shows at most 6 insights (headings and patterns do not count): choose the most important. A \
+table has at most 8 rows.
 - Never type a number, percentage or date yourself, not even one you read in a tool result. In text, write a \
 placeholder such as {{late_share}} and add it to "values" with its source (a result_id), the row (column and \
 value pairs that pick exactly one row; null if the result has one row), the column, and its scope. Code fills in \
@@ -222,7 +228,7 @@ def theme_index(themes: Sequence[Theme], reviews_by_id: Mapping[str, Review], fl
     shown = 0
     for title, ranked in (("Problems", ranking.problems), ("Strengths", ranking.strengths)):
         lines += ["", f"{title}, ranked (most reviews first):"]
-        for rank, s in enumerate(ranked, 1):
+        for rank, (s, main) in enumerate(zip(ranked, stats.main_flags(ranked)), 1):
             shown += 1
             line = f'{rank}. "{s.theme.name}": {s.review_count} reviews'
             if shown > INDEX_FULL_THEMES:
@@ -230,7 +236,7 @@ def theme_index(themes: Sequence[Theme], reviews_by_id: Mapping[str, Review], fl
                 continue
             lines.append(
                 f"{line} ({ledger.format_value('share', s.share)}), average rating "
-                f"{ledger.format_value('average_rating', s.average_rating)}, {'main list' if stats.is_main(s) else 'collapsed (small)'}"
+                f"{ledger.format_value('average_rating', s.average_rating)}, {'main list' if main else 'collapsed (more topics)'}"
             )
             examples = [o for o in s.theme.observations if o.status in COUNTED_STATUSES][:INDEX_QUOTES]
             lines.append("   e.g. " + "; ".join(f'"{o.quote}" ({o.review_id})' for o in examples))

@@ -107,3 +107,10 @@ def test_no_observations_no_calls():
 
     assert group_into_themes([], client=model) == []
     assert model.calls == []
+
+
+def test_grouping_is_told_to_prefer_broad_themes():
+    # First real Test A: 37 and 56 tool themes against 24 and 28 human themes, with overlaps such as
+    # "overall poor quality" and "poor fabric quality".
+    assert "fewest themes" in themes.INSTRUCTIONS
+    assert "overall poor quality" in themes.INSTRUCTIONS

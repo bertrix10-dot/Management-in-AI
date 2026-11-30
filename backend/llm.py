@@ -2,6 +2,7 @@
 # Every other module goes through ask_json(). Tests pass a fake client, so they never call the real model.
 import json
 import os
+import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from typing import Any
@@ -131,15 +132,28 @@ def _json_format(name: str, schema: dict[str, Any]) -> dict[str, Any]:
     return {"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}}
 
 
+# Network hiccups (a dropped connection, a timeout, a busy or failing server) are retried a few times with a
+# short wait: the first full Test A stopped on one. Never retried: a rejected key or a bad request.
+NETWORK_RETRIES = 2
+RETRY_WAIT_SECONDS = 3  # multiplied by the attempt number
+_TEMPORARY_ERRORS = (openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError)
+
+
 def _create(client: Any, **request: Any) -> Any:
-    try:
-        # store=False: reviews are customer data, so ask OpenAI not to keep them.
-        response = client.responses.create(**request, store=False)
-    except openai.AuthenticationError:
-        # OpenAI's own message shows part of the key, so it is replaced, not passed on.
-        raise LLMError("the API key was rejected: check OPENAI_API_KEY in the .env file") from None
-    except openai.OpenAIError as error:
-        raise LLMError(f"model call failed ({type(error).__name__})") from None
+    for attempt in range(1 + NETWORK_RETRIES):
+        try:
+            # store=False: reviews are customer data, so ask OpenAI not to keep them.
+            response = client.responses.create(**request, store=False)
+            break
+        except openai.AuthenticationError:
+            # OpenAI's own message shows part of the key, so it is replaced, not passed on.
+            raise LLMError("the API key was rejected: check OPENAI_API_KEY in the .env file") from None
+        except _TEMPORARY_ERRORS as error:
+            if attempt == NETWORK_RETRIES:
+                raise LLMError(f"model call failed ({type(error).__name__})") from None
+            time.sleep(RETRY_WAIT_SECONDS * (attempt + 1))
+        except openai.OpenAIError as error:
+            raise LLMError(f"model call failed ({type(error).__name__})") from None
     usage = USAGE[request["model"]]
     usage["calls"] += 1
     reported = getattr(response, "usage", None)
