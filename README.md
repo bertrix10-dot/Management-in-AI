@@ -57,6 +57,6 @@ It prints the recall for each product (the share of the themes a human found tha
 
 - Works: the full analysis from a review file to the ledger data (reading, finding problems and strengths with checked quotes, voting on unsure items, grouping into themes, counting and ranking in code, the report agent, the checks on every number and quote), the scoring against human labels, and the tests.
 - Built in the backend: the upload address. `POST /api/analyze?filename=reviews.csv` with the CSV file as the request body converts it (common column names and date formats; unreadable rows are skipped with a reason), runs the analysis and answers with the page data. The file is never saved. It answers when the analysis is finished, which can take a few minutes, and it uses the API key, so it costs money.
-- Not connected yet: the page still shows its layout with placeholder text. The upload box reads a file in the browser, but does not send it to the upload address yet, so the page does not show real results.
+- Connected: the page is connected to the backend. It sends the uploaded file to the upload address and shows the results. A real analysis needs an API key in `.env` (see the How to run steps).
 
 More detail: `CLAUDE.md` (project rules and where things live) and `NOTES.md` (design decisions and open questions).
