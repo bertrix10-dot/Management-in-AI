@@ -140,27 +140,15 @@ function quoteLine(q) {
   return block;
 }
 
-// --- What each number covers ---------------------------------------------------------------------
+// --- What each number means ----------------------------------------------------------------------
 
-const COVER_NAMES = {
-  theme: "theme", product: "product", month: "month", rating: "rating", buyer_type: "buyer type",
-  period_a: "first period", period_b: "second period", review_ids: "reviews", keyword: "search word",
-  problem_theme: "problem", strength_theme: "strength", window_days: "days compared",
-  window_share: "share of the timeline", buyer: "buyer", group: "group",
-};
-
-// A setting of the tool call, or the column that picked the row.
-const coverName = (key) => COVER_NAMES[key] || (COLUMN_NAMES[key] || key).toLowerCase();
-
-function coversText(covers) {
-  const named = covers.replace(/(^|; )(\w+) = /g, (all, start, key) => `${start}${coverName(key)}: `);
-  return formatDates(named);
-}
+// "17% = share of reviews that mention Damaged items". The backend writes the words from how it computed the number.
+const meaningText = (n) => `${formatValue(n.value)} = ${formatDates(n.meaning)}`;
 
 function addNumbersNote(target, numbers = []) {
   if (!numbers.length) return;
   const list = el("ul", "covers");
-  numbers.forEach((n) => list.append(el("li", "", `${formatValue(n.value)} covers ${coversText(n.covers)}`)));
+  numbers.forEach((n) => list.append(el("li", "", meaningText(n))));
   target.append(list);
 }
 
@@ -351,7 +339,7 @@ function statBlock(block) {
   box.append(
     el("p", "stat-value", formatValue(block.value)),
     el("p", "stat-label", block.label),
-    el("p", "covers", `Covers ${coversText(block.covers)}`),
+    el("p", "covers", meaningText(block)),
   );
   return box;
 }
@@ -511,13 +499,26 @@ function drawPatterns(results) {
 
 const addressLine = (a) => `${a.kind === "problem" ? "Fixes problem" : "Builds on strength"} ${a.rank} · ${a.theme}`;
 
+// A theme a failed action names. "Addresses", not "Fixes": the action did not pass the checks.
+const namedThemeLine = (a) =>
+  a.rank ? `Addresses ${a.kind} ${a.rank} · ${a.theme}` : `Addresses ${a.kind} with no counted reviews · ${a.theme}`;
+
+// An action that failed the checks: shown with what the backend could safely keep, never as a priority.
+function failedActionCard(block) {
+  const card = el("article", "panel action-card action-flagged");
+  const reason = el("p");
+  reason.append(el("strong", "", block.reason));
+  card.append(el("span", "badge badge-checking", "Needs checking"), el("h2", "", block.title || "Title not shown"), reason);
+  if (block.text) card.append(el("p", "", reportText(block.text, block.numbers)));
+  card.append(...block.addresses.map((a) => el("p", "link-note", namedThemeLine(a))));
+  if (block.review_ids.length) card.append(reviewList(block.review_ids));
+  addNumbersNote(card, block.numbers);
+  return card;
+}
+
 function actionCard(block) {
+  if (block.type !== "action") return failedActionCard(block);
   const card = el("article", "panel action-card");
-  if (block.type !== "action") {
-    card.classList.add("action-flagged");
-    card.append(el("span", "badge badge-checking", "Needs checking"), el("p", "", block.reason));
-    return card;
-  }
   const top = block.addresses[0]; // the highest-ranked theme the action addresses
   const badge = top.kind === "problem" ? `Priority ${top.rank}` : "Build on strength";
   card.append(
@@ -540,7 +541,7 @@ function drawActions(results) {
   const warning = byId("failed-actions");
   warning.hidden = failed === 0;
   warning.textContent =
-    `⚠ ${plural(failed, "action")} could not be backed by checked quotes. ` +
+    `⚠ ${plural(failed, "action")} did not pass the checks. ` +
     `${failed === 1 ? "It stays" : "They stay"} on this page, marked "needs checking".`;
 }
 
@@ -576,7 +577,7 @@ function drawHome(results, counts, skipped) {
       item.append(line, el("small", "", addressLine(first)));
       return item;
     }),
-    "No action was suggested.",
+    results.totals.failed_actions > 0 ? "No action passed the checks. See Strategic actions." : "No action was suggested.",
   );
 
   const summary = byId("file-counts");

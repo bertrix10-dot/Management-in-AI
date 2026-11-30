@@ -90,6 +90,7 @@ Design decisions and open questions. CLAUDE.md holds the rules; this file holds 
 - 2026-11-30: Page connected (Ethan): "Analyse reviews" sends the file to POST /api/analyze and frontend/render.js draws the answer. The page works out no number (only bar and line positions), shows dates as day-month-year and months as month-year, never alters review words, and inserts all text as plain text. Results are held only in the open page (a reload loses them) and are cleared when a new analysis starts. No chart library. Tested with a fake model only; not yet with the real one.
   - Owner: Group. Unlocks Test A and the wrong-table and business-judgement checks under First real run.
 - 2026-11-30: Failed actions are hidden: a failed action's text is replaced by a notice, but the rule is shown, never counted. Show the action marked "needs checking" instead. For bertrix10-dot.
+  - Done 2026-11-30: failed actions shown marked "needs checking"; text hidden if the AI typed a number.
 
 ## Provisional decisions
 - 2026-11-20: Vote threshold is unanimous (3 of 3).
