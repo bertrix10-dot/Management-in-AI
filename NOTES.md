@@ -91,6 +91,7 @@ Design decisions and open questions. CLAUDE.md holds the rules; this file holds 
   - Owner: Group. Unlocks Test A and the wrong-table and business-judgement checks under First real run.
 - 2026-11-30: Failed actions are hidden: a failed action's text is replaced by a notice, but the rule is shown, never counted. Show the action marked "needs checking" instead. For bertrix10-dot.
   - Done 2026-11-30: failed actions shown marked "needs checking"; text hidden if the AI typed a number.
+- 2026-11-30: Clearer labels (Ethan): star groups read "4–5 star" and "1–2 star"; every number states its meaning in plain English, written by code from the calculation (for example "44% = share of reviews that mention Late delivery"). Commit 7c1231d.
 
 ## Provisional decisions
 - 2026-11-20: Vote threshold is unanimous (3 of 3).
