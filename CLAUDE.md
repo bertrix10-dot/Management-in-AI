@@ -53,7 +53,7 @@ One process serves both the page and the API on port 8000. Keep it that way.
 - No features nobody asked for: no login, no user accounts, no second server.
 - Never call the model outside backend/llm.py.
 - Never send buyer names to the model or show them on the page. loader.py replaces each name with an anonymous buyer key.
-- Never hard-code analysis on the page. The page draws the report agent's blocks as they come (the adaptive ledger). The only fixed parts are the ones code always adds: the ranking, smaller themes, items needing checking, totals, the number boxes on Issues, and the bar charts on Issues and Strengths.
+- Never hard-code analysis on the page. The page draws the report agent's blocks as they come (the adaptive ledger). The only fixed parts are the ones code always adds: the ranking, smaller themes, items needing checking, and totals.
 - Never edit or delete a test to make it pass. Fix the code, or explain why the test is wrong.
 - Never read, print or commit .env, and never ask for the API key.
 

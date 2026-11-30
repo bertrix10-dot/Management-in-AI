@@ -151,31 +151,10 @@ mark { padding: 2px 5px; border-radius: 4px; }
 .smaller[open] .when-open { display: inline; }
 .smaller li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--line); }
 
-/* Issues: insights. The bar chart is also used on Strengths. */
+/* Issues, Strengths and Correlations & trends: the Insights heading and the report area. */
 .section-title { margin-top: 28px; font-size: 20px; }
 .section-note { font-size: 14px; color: var(--grey); }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
-.stat { padding: 14px 18px; }
-.stat-value { font-size: 29px; font-weight: 700; line-height: 1.3; }
-.stat-label { font-size: 13px; color: var(--grey); }
-.chart { margin-top: 14px; padding: 15px 17px; }
-.chart h3 { font-size: 14px; }
-.bars { margin-top: 18px; }
-.bars li { display: flex; align-items: center; font-size: 12px; }
-.bars li + li { margin-top: 17px; }
-.bar-label { width: 79px; flex-shrink: 0; color: var(--grey); }
-.bar-track { display: flex; flex: 1; align-items: center; gap: 6px; }
-.bar-track strong { white-space: nowrap; }
-/* A bar's length is a part of the track left after 150px for its label, so bars stay in proportion
-   at any width, on screen and on paper. */
-.bar { flex-shrink: 0; width: calc((100% - 150px) * var(--length)); height: 18px; border-radius: 4px; background: var(--red); }
-.bar-1 { --length: 0.78; }
-.bar-2 { --length: 0.58; }
-.bar-3 { --length: 0.38; }
-.bar-4 { --length: 0.26; }
-.bars-strength .bar { background: var(--green); }
-.chart-note { margin-top: 14px; font-size: 12px; color: var(--grey); }
-.report-text { margin-top: 14px; padding: 15px 17px; font-size: 14px; }
+.report { margin-top: 14px; padding: 15px 17px; font-size: 14px; }
 
 /* Issues and Strengths: needs checking */
 .checking { margin-top: 21px; padding: 18px 20px 24px; border: 1px solid #efb84c; border-radius: 14px; background: #fffae9; }
@@ -202,9 +181,6 @@ mark { padding: 2px 5px; border-radius: 4px; }
   .card .button { margin-top: 22px; }
   .download { flex-direction: column; align-items: flex-start; }
 }
-@media screen and (max-width: 700px) {
-  .stats { grid-template-columns: 1fr; }
-}
 
 /* Printed report: Issues, Strengths, Correlations & trends and Strategic actions, each on a new sheet. No Home. */
 .print-logo { display: none; }
@@ -223,7 +199,8 @@ mark { padding: 2px 5px; border-radius: 4px; }
   .title-row { display: block; }
   .title { font-size: 26px; } /* the same size as on screen, whatever the paper width */
   /* Keep each card, box and row on one page */
-  .panel, .stats, .smaller, .checking, .actions-warning, li { break-inside: avoid; page-break-inside: avoid; }
+  .panel, .smaller, .checking, .actions-warning, li { break-inside: avoid; page-break-inside: avoid; }
+  .report { break-inside: auto; page-break-inside: auto; } /* a long report may run over several pages */
   /* Keep headings with what follows them */
   .section-title, .section-note { break-after: avoid; page-break-after: avoid; }
 }
