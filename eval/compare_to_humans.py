@@ -1,7 +1,8 @@
-# Scores the tool's themes against the human labels in data/human_labels/ (target: 80% recall on the
-# <BUSINESS>_themes_VIEW.csv files). Later: also check the ledger's connections against <BUSINESS>_patterns_VIEW.csv.
+# Test A: scores the tool's themes against the human labels in data/human_labels/, one product at a time
+# (target: 80% recall). Each <BUSINESS>_<product>_themes.csv covers one product's reviews. The old
+# <BUSINESS>_themes_VIEW.csv files were deleted on 2026-11-30; a file named like that is never used. Later: also score patterns (<BUSINESS>_<product>_patterns.csv).
 #
-# Run (calls the real model, so it costs money):  python -m eval.compare_to_humans JACKETOWN --sample 30
+# Run (calls the real model, so it costs money):  python -m eval.compare_to_humans JACKETOWN [--product polo] [--sample N]
 import argparse
 import random
 from collections.abc import Callable, Iterable
@@ -12,7 +13,7 @@ from dotenv import load_dotenv
 
 from backend import llm
 from backend.extract import Kind
-from backend.loader import load_reviews, open_csv
+from backend.loader import Review, load_reviews, open_csv
 from backend.pipeline import Analysis, analyze
 from backend.stats import ThemeStats, rank_themes
 
@@ -89,16 +90,29 @@ def restrict(human_themes: Iterable[HumanTheme], review_ids: set[str]) -> list[H
     return [h for h in narrowed if h.review_ids]
 
 
+def labelled_product(human_themes: Iterable[HumanTheme], reviews: Iterable[Review]) -> str | None:
+    """The product whose reviews a label file covers, or None if its reviews span several products."""
+    labelled = {i for h in human_themes for i in h.review_ids}
+    products = {r.product for r in reviews if r.id in labelled}
+    return products.pop() if len(products) == 1 else None
+
+
 def evaluate(
     reviews_path: str | Path,
     themes_path: str | Path,
     *,
+    product: str | None = None,
     sample: int | None = None,
     client: object = None,
     progress: Callable[[str], None] | None = None,
 ) -> tuple[RecallResult, Analysis]:
-    """Run the whole pipeline on a review file (or a repeatable random sample of it) and score its themes."""
+    """Run the whole pipeline on a review file (only one product's reviews, if given; or a repeatable random
+    sample) and score its themes against the human labels."""
     reviews = load_reviews(reviews_path)
+    if product is not None:
+        reviews = [r for r in reviews if r.product == product]
+        if not reviews:
+            raise ValueError(f"no reviews of product {product!r} in {reviews_path}")
     if sample is not None and sample < len(reviews):
         # Random, not "the first N": the files are sorted by product. Fixed seed: same sample every run.
         reviews = random.Random(SAMPLE_SEED).sample(reviews, sample)
@@ -108,33 +122,60 @@ def evaluate(
     return score(human_themes, ranking.problems + ranking.strengths), analysis
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Score the tool against one business's human labels.")
-    parser.add_argument("business", help="e.g. JACKETOWN: reads data/reviews/<business>_all_reviews_UNTAGGED.csv "
-                        "and data/human_labels/<business>_themes_VIEW.csv")
-    parser.add_argument("--sample", type=int, help="analyse only this many reviews, chosen at random (the same every run)")
+def main(argv: list[str] | None = None, client: object = None) -> int:
+    """Test A: one recall score per product. Each product label file (<business>_<product>_themes.csv) covers one
+    product; that product's reviews are analysed on their own and scored against it. The outdated
+    <business>_themes_VIEW.csv files are not used. Only tests pass a client (a fake model)."""
+    parser = argparse.ArgumentParser(description="Score the tool against a business's human labels, one product at a time.")
+    parser.add_argument("business", help="e.g. JACKETOWN: reads data/reviews/<business>_*.csv "
+                        "and every data/human_labels/<business>_<product>_themes.csv")
+    parser.add_argument("--product", help="only this label file's product, e.g. polo (from JACKETOWN_polo_themes.csv)")
+    parser.add_argument("--sample", type=int, help="analyse only this many reviews per product, chosen at random (the same every run)")
     args = parser.parse_args(argv)
     load_dotenv()
     llm.reset_usage()
+
+    review_files = sorted((DATA / "reviews").glob(f"{args.business}_*.csv"))
+    if len(review_files) != 1:
+        print(f"Stopped: expected one review file data/reviews/{args.business}_*.csv, found {len(review_files)}")
+        return 2
+    label_files = sorted((DATA / "human_labels").glob(f"{args.business}_*_themes.csv"))
+    if args.product:
+        label_files = [path for path in label_files if path.name == f"{args.business}_{args.product}_themes.csv"]
+    if not label_files:
+        print(f"Stopped: no label file data/human_labels/{args.business}_{args.product or '<product>'}_themes.csv")
+        return 2
+
+    scores = []
     try:
-        result, analysis = evaluate(
-            DATA / "reviews" / f"{args.business}_all_reviews_UNTAGGED.csv",
-            DATA / "human_labels" / f"{args.business}_themes_VIEW.csv",
-            sample=args.sample,
-            progress=lambda message: print(message, flush=True),
-        )
+        all_reviews = load_reviews(review_files[0])
+        for label_file in label_files:
+            name = label_file.name[len(args.business) + 1 : -len("_themes.csv")]
+            product = labelled_product(load_human_themes(label_file), all_reviews)
+            if product is None:
+                print(f"Stopped: {label_file.name} labels reviews of more than one product")
+                return 2
+            print(f"\n== {args.business} {name} ({product})", flush=True)
+            result, analysis = evaluate(
+                review_files[0], label_file, product=product, sample=args.sample, client=client,
+                progress=lambda message: print(message, flush=True),
+            )
+            scores.append((name, product, result, analysis))
     except (llm.LLMError, ValueError, OSError) as error:
         print(f"Stopped: {error}")
         return 2
-    total = len(result.found) + len(result.missed)
-    print(f"\n{len(analysis.reviews_by_id)} reviews analysed, {len(analysis.themes)} themes found.")
-    print(f"Recall: {result.recall:.0%} ({len(result.found)} of {total} human themes), "
-          f"{'meets' if result.passed else 'below'} the {TARGET_RECALL:.0%} target.")
-    print("Found:  " + "; ".join(h.name for h in result.found))
-    print("Missed: " + "; ".join(h.name for h in result.missed))
+
+    print("\nTest A, one score per product:")
+    for name, product, result, analysis in scores:
+        total = len(result.found) + len(result.missed)
+        print(f"{args.business} {name} ({product}): recall {result.recall:.0%} ({len(result.found)} of {total} human themes), "
+              f"{'meets' if result.passed else 'below'} the {TARGET_RECALL:.0%} target; "
+              f"{len(analysis.reviews_by_id)} reviews, {len(analysis.themes)} tool themes")
+        print("  Found:  " + "; ".join(h.name for h in result.found))
+        print("  Missed: " + "; ".join(h.name for h in result.missed))
     for model, usage in llm.USAGE.items():
         print(f"{model}: {usage['calls']} calls, {usage['input_tokens']} input tokens, {usage['output_tokens']} output tokens")
-    return 0 if result.passed else 1
+    return 0 if all(result.passed for _, _, result, _ in scores) else 1
 
 
 if __name__ == "__main__":

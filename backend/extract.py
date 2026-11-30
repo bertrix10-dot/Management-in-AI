@@ -23,6 +23,10 @@ class Observation:
     topic: str  # short description in the model's words, e.g. "box arrived crushed"
     quote: str  # exact words from the review
     status: Status
+    flag_reason: str = ""  # why it is flagged, in plain words for the page (set by code); "" if not flagged
+
+
+QUOTE_NOT_FOUND = "quote not found in the review"
 
 
 MAX_REEXTRACTIONS = 2  # PROVISIONAL (NOTES.md): re-extractions after a quote is not found word for word
@@ -91,7 +95,12 @@ def extract_review(review: Review, *, client: Any = None) -> list[Observation]:
             return "flagged"  # never voted on: a quote that is not in the review is not evidence
         return "unsure" if item["unsure"] else "verified"
 
-    return [Observation(review.id, item["kind"], item["topic"].strip(), item["quote"], status(item)) for item in items]
+    observations = []
+    for item in items:
+        item_status = status(item)
+        reason = QUOTE_NOT_FOUND if item_status == "flagged" else ""
+        observations.append(Observation(review.id, item["kind"], item["topic"].strip(), item["quote"], item_status, reason))
+    return observations
 
 
 def extract_all(reviews: Iterable[Review], *, client: Any = None) -> list[Observation]:

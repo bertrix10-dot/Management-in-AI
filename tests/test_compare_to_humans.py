@@ -1,9 +1,11 @@
 # Tests for eval/compare_to_humans.py: recall of human-labelled themes (CLAUDE.md "Success").
 import pytest
 
+from backend.loader import load_reviews
 from backend.stats import ThemeStats
 from backend.themes import Theme
-from eval.compare_to_humans import HumanTheme, evaluate, load_human_themes, restrict, score
+from eval import compare_to_humans
+from eval.compare_to_humans import HumanTheme, evaluate, labelled_product, load_human_themes, restrict, score
 from tests.fakes import REVIEWS_CSV, PipelineModel
 
 
@@ -123,3 +125,60 @@ def test_evaluate_on_a_repeatable_sample(tmp_path):
 
     assert len(first.reviews_by_id) == 1
     assert first.reviews_by_id.keys() == second.reviews_by_id.keys(), "same sample every run"
+
+
+# --- per product (the label files cover one product each) ----------------------------------------------
+
+TWO_PRODUCTS_CSV = REVIEWS_CSV + "R3,Boots,Lea Park,2026-03-21,1,Arrived a week late and the box was crushed.\n"
+
+
+def test_labelled_product_is_the_product_of_the_labelled_reviews(tmp_path):
+    reviews = tmp_path / "SHOP_reviews.csv"
+    reviews.write_text(TWO_PRODUCTS_CSV, encoding="utf-8")
+
+    loaded = load_reviews(reviews)
+
+    assert labelled_product([human("Late", "R1", "R2")], loaded) == "Jacket"
+    assert labelled_product([human("Late", "R1", "R3")], loaded) is None, "labels spanning two products"
+
+
+def test_evaluate_one_product_only(tmp_path):
+    reviews = tmp_path / "SHOP_reviews.csv"
+    reviews.write_text(TWO_PRODUCTS_CSV, encoding="utf-8")
+    labels = tmp_path / "SHOP_jacket_themes.csv"
+    labels.write_text('theme;type;review_ids\nLate delivery;problem;"R1;R2"\n', encoding="utf-8")
+
+    result, analysis = evaluate(reviews, labels, product="Jacket", client=PipelineModel())
+
+    assert set(analysis.reviews_by_id) == {"R1", "R2"}, "the Boots review is not analysed"
+    assert result.recall == 1.0
+
+
+def test_command_scores_each_product_separately(tmp_path, monkeypatch, capsys):
+    (tmp_path / "reviews").mkdir()
+    (tmp_path / "human_labels").mkdir()
+    (tmp_path / "reviews" / "SHOP_reviews_UNTAGGED_FV.csv").write_text(TWO_PRODUCTS_CSV, encoding="utf-8")
+    (tmp_path / "human_labels" / "SHOP_jacket_themes.csv").write_text('theme;type;review_ids\nLate delivery;problem;"R1;R2"\n', encoding="utf-8")
+    (tmp_path / "human_labels" / "SHOP_boots_themes.csv").write_text("theme;type;review_ids\nFriendly staff;strength;R3\n", encoding="utf-8")
+    (tmp_path / "human_labels" / "SHOP_themes_VIEW.csv").write_text("theme;type;review_ids\nOld;problem;R9\n", encoding="utf-8")
+    monkeypatch.setattr(compare_to_humans, "DATA", tmp_path)
+
+    exit_code = compare_to_humans.main(["SHOP"], client=PipelineModel())
+
+    output = capsys.readouterr().out
+    assert "SHOP boots (Boots): recall 0% (0 of 1 human themes)" in output
+    assert "SHOP jacket (Jacket): recall 100% (1 of 1 human themes)" in output
+    assert "VIEW" not in output, "the outdated VIEW label files are not used"
+    assert exit_code == 1, "one product is below the 80% target"
+
+
+def test_command_can_run_one_product(tmp_path, monkeypatch, capsys):
+    (tmp_path / "reviews").mkdir()
+    (tmp_path / "human_labels").mkdir()
+    (tmp_path / "reviews" / "SHOP_reviews_UNTAGGED_FV.csv").write_text(TWO_PRODUCTS_CSV, encoding="utf-8")
+    (tmp_path / "human_labels" / "SHOP_jacket_themes.csv").write_text('theme;type;review_ids\nLate delivery;problem;"R1;R2"\n', encoding="utf-8")
+    (tmp_path / "human_labels" / "SHOP_boots_themes.csv").write_text("theme;type;review_ids\nFriendly staff;strength;R3\n", encoding="utf-8")
+    monkeypatch.setattr(compare_to_humans, "DATA", tmp_path)
+
+    assert compare_to_humans.main(["SHOP", "--product", "jacket"], client=PipelineModel()) == 0
+    assert "boots" not in capsys.readouterr().out

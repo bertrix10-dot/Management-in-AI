@@ -6,6 +6,7 @@ import pytest
 from backend.extract import Observation
 from backend.ledger import Context, build_ledger, check_blocks, format_value, render_block
 from backend.loader import Review
+from backend.stats import MAX_ROWS
 from backend.themes import Theme
 from tests.test_stats_tools import LATE, PATTERN_REVIEWS, PATTERN_THEMES
 
@@ -269,7 +270,7 @@ def test_patterns_are_listed_strongest_first():
 
 
 def test_action_priority_comes_from_the_ranking():
-    block = {"type": "action", "text": "Switch courier.", "themes": ["Late delivery", "Damaged box"], "review_ids": ["R1"]}
+    block = {"type": "action", "title": "Switch courier", "text": "Switch courier.", "themes": ["Late delivery", "Damaged box"], "review_ids": ["R1"]}
 
     # Problems ranked: Price (3 reviews), Damaged box (2, avg 1.5), Late delivery (2, avg 1.5): name breaks the tie.
     assert render(block)["addresses"] == [
@@ -336,7 +337,7 @@ def test_block_needs_a_valid_page(page):
 
 
 def test_action_and_pattern_blocks_have_fixed_pages():
-    action = {"type": "action", "text": "Switch courier.", "themes": ["Late delivery"], "review_ids": ["R1"]}
+    action = {"type": "action", "title": "Switch courier", "text": "Switch courier.", "themes": ["Late delivery"], "review_ids": ["R1"]}
 
     assert render_block(action, CTX)[0]["page"] == "actions"
     assert render_block(pattern("Damaged box"), PATTERN_CTX)[0]["page"] == "patterns"
@@ -384,7 +385,7 @@ def test_chart_of_shared_reviews_is_not_drawn_as_a_share():
     block = {"type": "bar_chart", "title": "Overlap", "source": {"tool": "co_occurrence", "args": {"theme": "Late delivery"}},
              "x": "theme", "y": "shared_reviews"}
 
-    assert render(block)["y_is_share"] is False
+    assert render(block)["y_unit"] == "number"
 
 
 # --- scope: what a number covers, declared by the agent and checked by code ---------------------------
@@ -426,3 +427,98 @@ def test_stat_shows_its_scope_including_periods():
     assert render({"type": "stat", "label": "Late delivery", "value": value})["covers"] == (
         "period_a = 2026-03-01 to 2026-03-31; period_b = 2026-04-01 to 2026-04-30; theme = Late delivery"
     )
+
+
+# --- reasons, plain words for managers --------------------------------------------------------------------
+
+
+def test_flagged_items_carry_their_reason():
+    ctx = Context(themes=THEMES, reviews_by_id=REVIEWS, flagged=[Observation("R4", "problem", "t", "made-up", "flagged", "quote not found in the review")])
+
+    flagged = build_ledger([], ctx)["flagged"]
+
+    assert flagged[-1]["reason"] == "quote not found in the review"
+    assert flagged[0]["reason"] == "could not be checked", "an item flagged without a recorded reason still gets one"
+
+
+def test_failed_block_has_a_plain_reason_and_a_page():
+    page = build_ledger([{"type": "text", "text": "About 40% of reviews.", "review_ids": ["R1"]}], CTX)
+
+    [block] = page["report"]
+    assert block["type"] == "flagged_block"
+    assert block["reason"] == "This part of the report could not be checked against the reviews, so it is not shown."
+    assert block["page"] == "issues", "a failed block with no valid page still has somewhere to go"
+    assert block["errors"], "the technical errors are kept for the team"
+
+
+# --- actions: a short title and checked quotes from the reviews behind them -----------------------------
+
+
+def action(**fields):
+    return {"type": "action", "title": "Switch courier", "text": "Switch courier.", "themes": ["Late delivery"], "review_ids": ["R1"], **fields}
+
+
+def test_action_shows_its_title_and_checked_quotes_from_its_themes():
+    rendered = render(action(review_ids=["R1", "R2"]))
+
+    assert rendered["title"] == "Switch courier"
+    assert rendered["quotes"] == [
+        {"review_id": "R1", "theme": "Late delivery", "quote": "Arrived late", "resolved_by_vote": False},
+        {"review_id": "R2", "theme": "Late delivery", "quote": "Late again", "resolved_by_vote": False},
+    ]
+
+
+def test_action_needs_a_title_without_numbers():
+    assert "title" in errors_of(action(title=None))
+    assert "number typed directly" in errors_of(action(title="Fix 3 things"))
+
+
+def test_action_whose_reviews_do_not_mention_its_themes_is_sent_back():
+    # R3 and R4 are about Comfort, not Late delivery.
+    assert "none of the cited reviews" in errors_of(action(review_ids=["R3", "R4"]))
+
+
+# --- review texts and totals for the page --------------------------------------------------------------------
+
+
+def test_page_data_has_the_reviews_it_refers_to_without_buyers():
+    page = build_ledger([], CTX)
+
+    assert page["totals"] == {"reviews_analysed": 5}
+    assert page["reviews"]["R1"] == {"product": "Jacket", "date": "2026-03-02", "rating": 1, "comment": "x"}
+    assert "buyer_key" not in page["reviews"]["R1"]
+    assert set(page["reviews"]) == {"R1", "R2", "R3", "R4", "R5"}, "every review the ranking or flagged items cite"
+
+
+# --- charts: units, no silently cut data, no skipped months -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "tool, args, y, unit",
+    [
+        ("co_occurrence", {"theme": "Late delivery"}, "share", "percent"),
+        ("co_occurrence", {"theme": "Late delivery"}, "shared_reviews", "number"),
+        ("compare_periods", {"period_a": ["2026-03-01", "2026-03-31"], "period_b": ["2026-04-01", "2026-04-30"]}, "change", "points"),
+    ],
+)
+def test_chart_says_its_unit(tool, args, y, unit):
+    block = {"type": "bar_chart", "title": "T", "source": {"tool": tool, "args": args}, "x": "theme", "y": y}
+
+    assert render(block)["y_unit"] == unit
+
+
+def test_chart_from_a_cut_table_is_sent_back():
+    many = [Theme(f"Theme {i:02}", "problem", (obs("R1", "x"),)) for i in range(MAX_ROWS + 5)]
+    ctx = Context(themes=many, reviews_by_id=REVIEWS)
+    block = {"type": "bar_chart", "title": "T", "source": {"tool": "crosstab", "args": {"a": "theme", "b": "product"}}, "x": "theme", "y": "reviews"}
+
+    assert f"only the first {MAX_ROWS} of {MAX_ROWS + 5} rows" in errors_of(block, ctx)
+
+
+def test_month_line_chart_shows_empty_months_as_zero():
+    reviews = {"R1": review("R1", "Jacket", "B1", "2026-01-10", 1), "R2": review("R2", "Jacket", "B2", "2026-03-05", 2)}
+    ctx = Context(themes=[Theme("Late", "problem", (obs("R1", "x"), obs("R2", "x")))], reviews_by_id=reviews)
+    block = {"type": "line_chart", "title": "Late by month", "source": {"tool": "crosstab", "args": {"a": "theme", "b": "month"}},
+             "x": "month", "y": "reviews", "series": "theme"}
+
+    assert render(block, ctx)["series"] == [{"name": "Late", "points": [["2026-01", 1], ["2026-02", 0], ["2026-03", 1]]}]

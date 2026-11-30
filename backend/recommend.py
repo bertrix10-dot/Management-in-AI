@@ -42,7 +42,8 @@ with start and end), a rating or range of ratings ("rating", value like "1" or "
 evidence (strong or possible) and shows the reviews and quotes behind it; it rejects a theme that is not more \
 common in the group. Check an idea with check_pattern before you write it. A pattern shows that things go \
 together, not why: write "appear together" or "is more common in", never that one thing causes another.
-- action: text (what to do), themes (the themes it addresses), review_ids. Its priority comes from the ranking.
+- action: title (a short name for the action, no numbers), text (what to do), themes (the themes it addresses), \
+review_ids (reviews from the themes it addresses: code shows their checked quotes). Its priority comes from the ranking.
 
 The ledger has separate pages, and every block says which page it goes on (field "page"): "issues" for what \
 goes wrong, "strengths" for what customers like, "patterns" for correlations and trends across themes. Pattern \

@@ -310,6 +310,12 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
             raise BlockError(f"{name!r}: no column {column!r}; columns are {', '.join(table.columns)}")
     if not table.rows:
         raise BlockError("the source returned no rows; there is nothing to draw")
+    if table.total_rows > len(table.rows):
+        # A chart drawn from a cut table would silently leave data out.
+        raise BlockError(
+            f"the source has {table.total_rows} rows but only the first {len(table.rows)} of {table.total_rows} rows "
+            "are available, so the chart would leave data out; filter it (e.g. with where) or use a table"
+        )
     x_at, y_at = table.columns.index(x), table.columns.index(y)
     if not all(isinstance(row[y_at], (int, float)) and not isinstance(row[y_at], bool) for row in table.rows):
         raise BlockError(f"'y': column {y!r} is not a number")
@@ -318,6 +324,8 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
         name = str(row[table.columns.index(series)]) if series is not None else y
         groups.setdefault(name, []).append([row[x_at], row[y_at]])
     if block["type"] == "line_chart":
+        if x == "month":
+            _fill_empty_months(groups)
         for points in groups.values():
             points.sort(key=lambda point: str(point[0]))
     return {
@@ -325,10 +333,33 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
         "title": title,
         "x": x,
         "y": y,
-        "y_is_share": y == "share" or y.startswith("share_") or y == "change",
+        "y_unit": _unit(y),
         "series": [{"name": name, "points": groups[name]} for name in sorted(groups)],
         "total_rows": table.total_rows,
     }
+
+
+def _unit(column: str) -> str:
+    """How the page shows a chart's values: "percent" for shares, "points" for changes between shares, else "number"."""
+    if column == "change":
+        return "points"
+    if column == "share" or column.startswith("share_"):
+        return "percent"
+    return "number"
+
+
+def _fill_empty_months(groups: dict[str, list]) -> None:
+    """Tools list only months that have reviews; a line chart must show the months in between as 0, not skip them."""
+    months = [point[0] for points in groups.values() for point in points]
+    first, last = min(months), max(months)
+    year, month = int(first[:4]), int(first[5:7])
+    every_month = []
+    while f"{year:04}-{month:02}" <= last:
+        every_month.append(f"{year:04}-{month:02}")
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    for points in groups.values():
+        present = {point[0] for point in points}
+        points.extend([m, 0] for m in every_month if m not in present)
 
 
 PATTERN_QUOTES = 2  # checked quotes code attaches to each pattern
@@ -375,10 +406,26 @@ def _pattern(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     }
 
 
+ACTION_QUOTES = 2  # checked quotes code attaches to each action
+
+
 def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    title = _plain(block, "title", ctx, errors)
     text, numbers = _filled(block, ctx, errors)
     names = _theme_names(block, ctx, errors)
     review_ids = _review_ids(block, ctx, errors)
+    # Every action is backed by checked quotes: from the reviews it cites, in the themes it addresses.
+    by_name = _themes_by_name(ctx)
+    quotes = [
+        {"review_id": review_id, "theme": name, "quote": o.quote, "resolved_by_vote": o.status == "resolved_by_vote"}
+        for review_id in review_ids
+        for name in names
+        if name in by_name
+        for o in by_name[name].observations
+        if o.review_id == review_id and o.status in COUNTED_STATUSES
+    ][:ACTION_QUOTES]
+    if not quotes and not errors:
+        errors.append("none of the cited reviews mentions the themes this action addresses; cite reviews from those themes")
     ranking = stats.rank_themes(ctx.themes, ctx.reviews_by_id)
     rank = {s.theme.name: (s.theme.kind, i) for ranked in (ranking.problems, ranking.strengths) for i, s in enumerate(ranked, 1)}
     not_ranked = [name for name in names if name in _themes_by_name(ctx) and name not in rank]
@@ -388,7 +435,10 @@ def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
         ({"theme": name, "kind": rank[name][0], "rank": rank[name][1]} for name in names if name in rank),
         key=lambda a: (a["kind"] != "problem", a["rank"]),
     )
-    return {"type": "action", "text": text, "numbers": numbers, "addresses": addresses, "review_ids": review_ids}
+    return {
+        "type": "action", "title": title, "text": text, "numbers": numbers, "addresses": addresses,
+        "review_ids": review_ids, "quotes": quotes,
+    }
 
 
 RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
@@ -464,7 +514,15 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
     report = []
     for block in blocks:
         rendered, errors = render_block(block, ctx)
-        report.append(rendered if not errors else {"type": "flagged_block", "errors": errors, "page": page_of(block)})
+        if not errors:
+            report.append(rendered)
+        else:
+            report.append({
+                "type": "flagged_block",
+                "reason": FAILED_BLOCK_REASON,  # for managers
+                "errors": errors,  # technical, for the team
+                "page": page_of(block) or "issues",  # a block with no valid page still has somewhere to go
+            })
     # Cross-analysis findings, strongest first (code decides the order): for the patterns page and the home summary.
     patterns = sorted(
         (
@@ -474,7 +532,38 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
         ),
         key=lambda p: (p["grade"] != "strong", -p["support"]),
     )
-    return {"report": report, "patterns": patterns, "ranking": _ranking_section(ctx), "flagged": _flagged_section(ctx)}
+    ranking, flagged = _ranking_section(ctx), _flagged_section(ctx)
+    return {
+        "totals": {"reviews_analysed": len(ctx.reviews_by_id)},
+        "report": report,
+        "patterns": patterns,
+        "ranking": ranking,
+        "flagged": flagged,
+        "reviews": _cited_reviews(ctx, report, ranking, flagged),
+    }
+
+
+FAILED_BLOCK_REASON = "This part of the report could not be checked against the reviews, so it is not shown."
+
+
+def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: list[dict]) -> dict[str, dict]:
+    """The full text of every review the page cites, so a review id can open the review and the quote can be
+    highlighted in it. Never the buyer (CLAUDE.md)."""
+    cited = {item["review_id"] for item in flagged}
+    cited |= {i for entries in ranking.values() for entry in entries for i in entry["review_ids"]}
+    for block in report:
+        cited |= set(block.get("review_ids") or [])
+        cited |= {quote["review_id"] for quote in block.get("quotes") or []}
+    return {
+        review_id: {
+            "product": ctx.reviews_by_id[review_id].product,
+            "date": ctx.reviews_by_id[review_id].date.isoformat(),
+            "rating": ctx.reviews_by_id[review_id].rating,
+            "comment": ctx.reviews_by_id[review_id].comment,
+        }
+        for review_id in sorted(cited)
+        if review_id in ctx.reviews_by_id
+    }
 
 
 def _ranking_section(ctx: Context) -> dict:
@@ -503,6 +592,7 @@ def _flagged_section(ctx: Context) -> list[dict]:
             seen.add((o.review_id, o.quote))
             section.append({
                 "review_id": o.review_id, "kind": o.kind, "topic": o.topic, "quote": o.quote,
+                "reason": o.flag_reason or "could not be checked",
                 "page": "issues" if o.kind == "problem" else "strengths",
             })
     return section

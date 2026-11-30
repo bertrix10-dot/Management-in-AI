@@ -55,7 +55,7 @@ def load_reviews(path: str | Path) -> list[Review]:
                 Review(
                     id=review_id,
                     product=_text(row["product"]),
-                    buyer_key=_buyer_key(row["buyer"], buyer_keys),
+                    buyer_key=buyer_key(row["buyer"], buyer_keys),
                     date=_parse_date(row["date"], line),
                     rating=_parse_rating(row["rating"], line),
                     comment=_text(row["comment"]),
@@ -68,7 +68,7 @@ def _text(value: str | None) -> str:
     return (value or "").strip()
 
 
-def _buyer_key(name: str | None, keys: dict[str, str]) -> str:
+def buyer_key(name: str | None, keys: dict[str, str]) -> str:
     # Same name (ignoring case and extra spaces) -> same key. Keys are numbered,
     # not derived from the name, so the name cannot be recovered from the key.
     normalized = " ".join(_text(name).casefold().split())

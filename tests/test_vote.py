@@ -125,3 +125,25 @@ def test_vote_all_only_calls_voters_for_unsure_items():
     assert result[0] is verified
     assert result[1].status == "resolved_by_vote"
     assert len(voters.calls) == 3
+
+
+# --- reasons for flagged items -----------------------------------------------------------------------------
+
+
+
+
+@pytest.mark.parametrize(
+    "votes, reason",
+    [
+        (["problem", "strength", "problem"], "voters disagreed"),
+        (["problem", "unsure", "problem"], "voters were unsure"),
+        (["unsure", "unsure", "unsure"], "voters were unsure"),
+        (["problem", "problem"], "a voter could not answer"),
+    ],
+)
+def test_flagged_item_says_why_the_vote_failed(votes, reason):
+    assert resolve(unsure(), votes).flag_reason == reason
+
+
+def test_resolved_item_has_no_flag_reason():
+    assert resolve(unsure(), ["problem", "problem", "problem"]).flag_reason == ""

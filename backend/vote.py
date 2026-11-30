@@ -59,8 +59,17 @@ def resolve(observation: Observation, votes: Sequence[Answer], required: int = R
         raise ValueError(f"only 'unsure' observations are voted on, got {observation.status!r}")
     agreed = tally(votes, required)
     if agreed is None:
-        return replace(observation, status="flagged")
+        return replace(observation, status="flagged", flag_reason=_why_not_agreed(votes))
     return replace(observation, kind=agreed, status="resolved_by_vote")
+
+
+def _why_not_agreed(votes: Sequence[Answer]) -> str:
+    """Plain words for the page, from what actually happened in the vote."""
+    if len(votes) != VOTERS:
+        return "a voter could not answer"
+    if len({vote for vote in votes if vote != "unsure"}) > 1:
+        return "voters disagreed"
+    return "voters were unsure"
 
 
 def _prompt(review: Review, quote: str) -> str:

@@ -17,7 +17,7 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn backend.main:app --reload
 pytest
-python -m eval.compare_to_humans JACKETOWN --sample 30     (does not run yet: it reads deleted files, see "Test A scoring" in NOTES.md; calls the real model: costs money; ask first)
+python -m eval.compare_to_humans JACKETOWN     (Test A: one score per product; calls the real model: costs money; ask first)
 ```
 Page: http://127.0.0.1:8000 · Health check: http://127.0.0.1:8000/health returns {"ok": true}.
 One process serves both the page and the API on port 8000. Keep it that way.
@@ -25,7 +25,9 @@ One process serves both the page and the API on port 8000. Keep it that way.
 ## Where things live
 - backend/main.py: FastAPI app, the API routes and the static frontend. The only entry point.
 - backend/llm.py: the ONLY file that calls the model. Every other module goes through it.
-- backend/pipeline.py: runs the whole pipeline for one review file; used by eval/. The upload address that will use it is planned (see "Upload and converter" in NOTES.md).
+- backend/main.py: also the upload address, POST /api/analyze?filename=<name>.csv with the file as the request body: converter.py, then pipeline.py, then the page data.
+- backend/converter.py: turns an uploaded CSV in any common layout into the 6 columns, in code (no AI); skips unreadable rows with a reason. Uploads are read in memory, never saved.
+- backend/pipeline.py: runs the whole pipeline for one set of reviews; used by the upload address and by eval/.
 - The pipeline, in order: loader.py → extract.py → evidence.py → vote.py → themes.py → stats.py → recommend.py → ledger.py.
 - backend/evidence.py: checks that each quote appears word for word in the review it cites. Runs right after extract.py, before anything is voted on or counted.
 - backend/vote.py: sends each "unsure" item to 3 voters through llm.py; only a unanimous answer resolves it.

@@ -99,5 +99,5 @@ def test_quote_still_wrong_after_the_limit_is_flagged():
     assert len(model.calls) == 1 + MAX_REEXTRACTIONS == 3
     assert observations == [
         Observation("R1", "strength", "warm", "Warm and well made", "verified"),
-        Observation("R1", "problem", "late", "came really late", "flagged"),  # unsure, but a wrong quote is never voted on
+        Observation("R1", "problem", "late", "came really late", "flagged", "quote not found in the review"),  # never voted on
     ]
