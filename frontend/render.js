@@ -473,12 +473,20 @@ function flaggedItem(item) {
   return row;
 }
 
+// The backend's card limit (stats.MAIN_MAX_CARDS). If it changes there, change it here too.
+const MAIN_CARD_LIMIT = 5;
+
+// Whether the page may say its topics have too few reviews. "main" is false for such a topic, but also for one
+// outside the card limit, so this is only claimed for 1 to 5 topics with none main.
+const tooFewReviews = (topics) =>
+  topics.length >= 1 && topics.length <= MAIN_CARD_LIMIT && !topics.some((topic) => topic.main);
+
 function drawKindPage(page, kind, results) {
   const ranked = results.ranking[kind === "problem" ? "problems" : "strengths"];
   fill(
     byId(`${page}-cards`),
     ranked.filter((entry) => entry.main).map(themeCard),
-    `No ${kind} is mentioned in enough reviews for the main list.`,
+    tooFewReviews(ranked) ? `No ${kind} is mentioned in enough reviews for the main list.` : "No topic made the main list.",
   );
   const note = results.totals.impact_note;
   if (note) byId(`${page}-cards`).prepend(el("p", "impact-note", note));
@@ -495,6 +503,15 @@ function drawKindPage(page, kind, results) {
   const checking = byId(`${page}-checking`);
   checking.hidden = flagged.length === 0;
   checking.querySelector("ul").replaceChildren(...flagged.map(flaggedItem));
+}
+
+// Why a page's report area is empty.
+function emptyReportReason(page, results) {
+  const { problems, strengths } = results.ranking;
+  const topics = { issues: problems, strengths, patterns: [...problems, ...strengths] }[page];
+  return tooFewReviews(topics)
+    ? "Not enough reviews mention these topics to draw a reliable chart or diagram."
+    : "No chart, diagram or insight was produced for this page.";
 }
 
 // The blocks the agent put on a page, in order. Pattern blocks are drawn as cards instead.
@@ -514,7 +531,10 @@ function drawReport(page, results) {
       nodes.push(row);
     }
   });
-  fill(byId(`${page}-report`), nodes, "The report has nothing for this page.");
+  const report = byId(`${page}-report`);
+  // Correlations & trends also shows pattern cards under this box: with cards there, neither reason would be true.
+  report.hidden = page === "patterns" && nodes.length === 0 && results.patterns.length > 0;
+  fill(report, nodes, emptyReportReason(page, results));
 }
 
 // --- Correlations & trends -----------------------------------------------------------------------
