@@ -149,7 +149,6 @@ async function analyse() {
     try {
       renderResults(answer);
       showFile("Done");
-      showPage("issues"); // Home is only the upload: the results open on Issues
     } catch (error) {
       console.error(error);
       clearResults();

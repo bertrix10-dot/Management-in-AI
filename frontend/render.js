@@ -603,8 +603,39 @@ function drawActions(results) {
 
 // --- Home ----------------------------------------------------------------------------------------
 
-// Home is only the upload: after an analysis it shows what happened to the file; the results open on Issues.
-function drawHome(counts, skipped) {
+function drawHome(results, counts, skipped) {
+  const top = [...results.ranking.problems.slice(0, 2), ...results.ranking.strengths.slice(0, 1)];
+  fill(
+    byId("home-findings"),
+    top.map((entry) => {
+      const item = el("li");
+      item.append(el("span", "", themeName(entry)), el("span", `badge badge-${entry.kind}`, entry.review_count));
+      return item;
+    }),
+    "No problem or strength was found.",
+  );
+  const checking = byId("home-checking");
+  const toCheck = results.totals.needs_checking;
+  checking.hidden = toCheck === 0;
+  checking.textContent = `⚠ ${plural(toCheck, "item")} ${toCheck === 1 ? "needs" : "need"} checking`;
+
+  const actions = results.report.filter((block) => block.type === "action").slice(0, 3);
+  fill(
+    byId("home-actions"),
+    actions.map((block) => {
+      const first = block.addresses[0];
+      const item = el("li");
+      const line = el("p");
+      line.append(
+        el("strong", first.kind === "problem" ? "priority" : "strength", first.kind === "problem" ? `Priority ${first.rank}` : "Strength"),
+        ` · ${block.title}`,
+      );
+      item.append(line, el("small", "", addressLine(first)));
+      return item;
+    }),
+    results.totals.failed_actions > 0 ? "No action passed the checks. See Strategic actions." : "No action was suggested.",
+  );
+
   const summary = byId("file-counts");
   summary.textContent =
     `${plural(counts.reviews_analysed, "review")} analysed · ${counts.reviews_skipped} skipped (could not be read)`;
@@ -634,7 +665,7 @@ function renderResults(answer) {
   drawKindPage("strengths", "strength", results);
   drawPatterns(results);
   drawActions(results);
-  drawHome(answer.counts, answer.skipped);
+  drawHome(results, answer.counts, answer.skipped);
   showResultAreas(true);
 }
 
@@ -642,6 +673,7 @@ function clearResults() {
   reviews = {};
   showResultAreas(false);
   hideUploadResult();
+  byId("home-checking").hidden = true;
   document
     .querySelectorAll("ul[data-results], [data-results] ul, [data-results] .report, [data-results] .cards")
     .forEach((box) => box.replaceChildren());

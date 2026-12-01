@@ -18,10 +18,10 @@
     <!-- Home -->
     <section class="page" id="home">
       <div class="wrap">
-        <h1>Turn customer reviews into strategic actions</h1>
+        <h1>Turn Customer Reviews Into Strategic Actions</h1>
         <p class="intro">Upload your reviews, see what matters most, and get actions you can act on.</p>
 
-        <div class="steps steps-single">
+        <div class="steps">
           <section class="card upload">
             <p class="step">STEP 1</p>
             <h2>Upload reviews</h2>
@@ -46,8 +46,32 @@
             <button type="button" class="button button-teal" id="analyse" disabled>Analyse reviews</button>
             <p class="waiting" id="waiting" role="status" hidden>Please wait, this can take a few minutes. Don't close or reload this page.</p>
           </section>
+
+          <section class="card findings">
+            <p class="step">STEP 2</p>
+            <h2>Issues and strengths identified</h2>
+            <p class="card-empty" data-empty>Awaiting content</p>
+            <ul id="home-findings" data-results hidden></ul>
+            <p class="warning" id="home-checking" hidden></p>
+            <button type="button" class="button button-white" data-go="issues">View issues</button>
+          </section>
+
+          <section class="card actions">
+            <p class="step">STEP 3</p>
+            <h2>Strategic actions</h2>
+            <p class="card-empty" data-empty>Awaiting content</p>
+            <ul id="home-actions" data-results hidden></ul>
+            <button type="button" class="button button-navy" data-go="actions">See all actions</button>
+          </section>
         </div>
-        <!-- Home is only the upload: the results open on Issues, and each results page has its own PDF button. -->
+
+        <section class="download">
+          <div>
+            <h2>Download for business owners</h2>
+            <p>Save the full report as a PDF.</p>
+          </div>
+          <button type="button" class="button button-navy" data-print>Download PDF report</button>
+        </section>
       </div>
     </section>
 

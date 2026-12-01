@@ -296,9 +296,6 @@ th { background: #f8f9fb; }
   .pie-row { break-inside: avoid; page-break-inside: avoid; }
 }
 
-/* Home is only the upload card */
-.steps-single { grid-template-columns: minmax(0, 520px); }
-
 /* The question each results page answers: the page's main title, above the row of tabs */
 .page-question { margin: 0 0 16px; font-size: 32px; line-height: 1.2; color: var(--navy); }
 
