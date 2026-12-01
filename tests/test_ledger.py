@@ -1084,3 +1084,168 @@ def test_small_files_get_a_note_that_impacts_are_rough():
     )
     big = {f"R{i:02}": review(f"R{i:02}", "Jacket", "", "2026-03-02", 3) for i in range(30)}
     assert build_ledger([], Context(themes=[], reviews_by_id=big))["totals"]["impact_note"] == ""
+
+
+# --- stat cards: the number once, in one sentence written by code ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "column, sentence",
+    [
+        ("review_count", "2 reviews mention Late delivery"),
+        ("share", "40% of reviews mention Late delivery"),
+        ("average_rating", "Reviews that mention Late delivery average 1.5 stars"),
+    ],
+)
+def test_stat_says_its_number_in_one_sentence(column, sentence):
+    value = {"tool": "theme_summary", "args": {"theme": "Late delivery"}, "column": column}
+
+    assert render({"type": "stat", "label": "Late delivery", "value": value})["sentence"] == sentence
+
+
+def test_stat_sentence_for_a_single_review():
+    ctx = Context(themes=[Theme("Smell", "problem", (obs("R1", "x"),))], reviews_by_id=REVIEWS)
+    value = {"tool": "theme_summary", "args": {"theme": "Smell"}, "column": "review_count"}
+
+    assert render({"type": "stat", "label": "Smell", "value": value}, ctx)["sentence"] == "1 review mentions Smell"
+
+
+def test_stat_sentence_follows_a_cited_tool_result():
+    ctx = Context(themes=THEMES, reviews_by_id=REVIEWS, calls={"t1": {"tool": "theme_summary", "args": {"theme": "Price"}}})
+    block = {"type": "stat", "label": "Price", "value": {"ref": "t1", "column": "review_count"}}
+
+    assert render(block, ctx)["sentence"] == "3 reviews mention Price"
+
+
+def test_stat_sentence_for_other_numbers_gives_the_meaning_then_the_number():
+    value = {"tool": "crosstab", "args": {"a": "theme", "b": "month"},
+             "row": {"theme": "Price", "month": "2026-04"}, "column": "reviews"}
+
+    assert render({"type": "stat", "label": "Price", "value": value})["sentence"] == (
+        "Number of reviews written in 2026-04 that mention Price: 1"
+    )
+
+
+# --- star-rating charts: 5 stars down to 1, with zeros --------------------------------------------------------
+
+JACKET_RATINGS = {"tool": "crosstab", "args": {"a": "rating", "b": "product", "where": {"product": "Jacket"}}}
+
+
+@pytest.mark.parametrize("kind", ["bar_chart", "line_chart"])
+def test_star_rating_chart_runs_from_five_to_one_and_shows_zeros(kind):
+    chart = render({"type": kind, "title": "Jacket ratings", "source": JACKET_RATINGS, "x": "rating", "y": "reviews"})
+
+    assert chart["series"] == [{"name": "reviews", "points": [["5", 0], ["4", 0], ["3", 0], ["2", 2], ["1", 1]]}]
+    assert chart["labels"] == [["0", "0", "0", "2", "1"]]
+
+
+def test_every_series_of_a_star_rating_chart_has_all_five_ratings():
+    block = {"type": "bar_chart", "title": "Ratings", "source": {"tool": "crosstab", "args": {"a": "rating", "b": "product"}},
+             "x": "rating", "y": "reviews", "series": "product"}
+
+    chart = render(block)
+
+    points = {s["name"]: s["points"] for s in chart["series"]}
+    assert points["Boots"] == [["5", 1], ["4", 1], ["3", 0], ["2", 0], ["1", 0]]
+    assert points["Jacket"] == [["5", 0], ["4", 0], ["3", 0], ["2", 2], ["1", 1]]
+
+
+def test_star_ratings_as_series_run_from_five_to_one():
+    block = {"type": "bar_chart", "title": "Ratings", "source": {"tool": "crosstab", "args": {"a": "product", "b": "rating"}},
+             "x": "product", "y": "reviews", "series": "rating"}
+
+    chart = render(block)
+
+    assert [s["name"] for s in chart["series"]] == ["5★", "4★", "3★", "2★", "1★"]
+    assert dict(chart["series"][2]) == {"name": "3★", "points": [["Jacket", 0], ["Boots", 0]]}
+
+
+def test_chart_filtered_to_one_rating_does_not_show_the_others_as_zero():
+    block = {"type": "bar_chart", "title": "Ratings", "x": "rating", "y": "reviews",
+             "source": {"tool": "crosstab", "args": {"a": "rating", "b": "product", "where": {"rating": "2"}}}}
+
+    assert render(block)["series"] == [{"name": "reviews", "points": [["2", 2]]}]
+
+
+def test_rating_chart_from_another_tool_is_ordered_without_added_zeros():
+    block = {"type": "bar_chart", "title": "Silent reviews", "source": {"tool": "silent_reviews"},
+             "x": "rating", "y": "silent_reviews", "series": "product"}
+
+    chart = render(block, Context(themes=[], reviews_by_id=REVIEWS))
+
+    points = {s["name"]: s["points"] for s in chart["series"]}
+    assert points == {"Boots": [["5", 1], ["4", 1]], "Jacket": [["2", 2], ["1", 1]]}
+
+
+def test_rating_pie_shows_all_five_ratings_from_five_to_one():
+    pie = render({"type": "pie_chart", "title": "Jacket ratings", "source": JACKET_RATINGS, "x": "rating", "y": "reviews"})
+
+    assert [(s["label"], s["value"], s["share"]) for s in pie["slices"]] == [
+        ("5", 0, "0%"), ("4", 0, "0%"), ("3", 0, "0%"), ("2", 2, "67%"), ("1", 1, "33%"),
+    ]
+    assert pie["total"] == 3
+
+
+def test_rating_pie_with_a_rating_twice_is_sent_back():
+    block = {"type": "pie_chart", "title": "Ratings", "source": {"tool": "crosstab", "args": {"a": "rating", "b": "product"}},
+             "x": "rating", "y": "reviews"}
+
+    assert "each rating once" in errors_of(block)
+
+
+def test_rating_chart_with_a_rating_twice_is_sent_back():
+    # Two products and no series: the page would show only one product's number for each rating.
+    block = {"type": "bar_chart", "title": "Ratings", "source": {"tool": "crosstab", "args": {"a": "rating", "b": "product"}},
+             "x": "rating", "y": "reviews"}
+
+    assert "each rating once" in errors_of(block)
+
+
+# --- charts: one value per label, so the page can never show just one of several ---------------------------------
+
+# Jacket has reviews in two months, and April has reviews of two products.
+BY_PRODUCT_AND_MONTH = {"tool": "crosstab", "args": {"a": "product", "b": "month"}}
+
+
+@pytest.mark.parametrize("kind", ["bar_chart", "line_chart", "pie_chart"])
+@pytest.mark.parametrize("x", ["product", "month"])
+def test_chart_with_several_values_for_one_label_is_sent_back(kind, x):
+    block = {"type": kind, "title": "Reviews", "source": BY_PRODUCT_AND_MONTH, "x": x, "y": "reviews"}
+
+    assert f"each {x} once" in errors_of(block)
+
+
+@pytest.mark.parametrize("kind", ["bar_chart", "line_chart"])
+def test_series_that_does_not_separate_the_values_is_sent_back(kind):
+    block = {"type": kind, "title": "Reviews", "source": BY_PRODUCT_AND_MONTH, "x": "product", "y": "reviews",
+             "series": "product"}
+
+    assert "each product once" in errors_of(block)
+
+
+def test_chart_from_any_tool_is_checked_for_repeated_labels():
+    # silent_reviews has one row per product and rating, so by product alone each product comes twice.
+    block = {"type": "bar_chart", "title": "Silent reviews", "source": {"tool": "silent_reviews"},
+             "x": "product", "y": "silent_reviews"}
+
+    assert "each product once" in errors_of(block, Context(themes=[], reviews_by_id=REVIEWS))
+
+
+@pytest.mark.parametrize("kind", ["bar_chart", "line_chart", "pie_chart"])
+def test_chart_with_one_value_for_each_label_is_drawn(kind):
+    source = {"tool": "crosstab", "args": {"a": "product", "b": "month", "where": {"product": "Jacket"}}}
+
+    chart = render({"type": kind, "title": "Jacket reviews", "source": source, "x": "month", "y": "reviews"})
+
+    shown = ([(s["label"], s["value"]) for s in chart["slices"]] if kind == "pie_chart"
+             else [tuple(point) for point in chart["series"][0]["points"]])
+    assert shown == [("2026-03", 2), ("2026-04", 1)]
+
+
+def test_chart_still_wrong_after_the_redrafts_shows_a_notice_and_no_numbers():
+    block = {"type": "bar_chart", "page": "issues", "title": "Reviews", "source": BY_PRODUCT_AND_MONTH,
+             "x": "product", "y": "reviews"}
+
+    [shown] = build_ledger([block], CTX)["report"]
+
+    assert shown["type"] == "flagged_block" and "series" not in shown

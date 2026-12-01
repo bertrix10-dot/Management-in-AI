@@ -4,6 +4,7 @@ from datetime import date
 
 import pytest
 
+from backend import stats
 from backend.extract import Observation
 from backend.loader import Review
 from backend.stats import (
@@ -447,3 +448,34 @@ def test_check_pattern_tool_lets_the_agent_check_an_idea():
     assert table.columns == ("theme", "group", "support", "share_in_group", "share_in_others", "lift", "chance", "grade")
     [row] = table.rows
     assert row[0:3] == ("Damaged box", "reviews mentioning Late delivery", 6) and row[-1] == "strong"
+
+
+# --- star ratings: 5 down to 1, with zeros, for star-rating charts --------------------------------------------
+
+
+def test_star_ratings_run_from_five_to_one_with_zeros():
+    table = stats.fill_star_ratings(crosstab("rating", "product", THEMES, REVIEWS))
+
+    assert table.columns == ("rating", "product", "reviews")
+    assert table.rows == (
+        ("5", "Jacket", 0), ("5", "Boots", 1),
+        ("4", "Jacket", 0), ("4", "Boots", 1),
+        ("3", "Jacket", 0), ("3", "Boots", 0),
+        ("2", "Jacket", 2), ("2", "Boots", 0),
+        ("1", "Jacket", 1), ("1", "Boots", 0),
+    )
+    assert table.total_rows == 10
+
+
+def test_star_ratings_can_be_the_second_dimension():
+    table = stats.fill_star_ratings(crosstab("product", "rating", THEMES, REVIEWS, where={"product": "Jacket"}))
+
+    assert table.columns == ("product", "rating", "reviews")
+    assert table.rows == (("Jacket", "5", 0), ("Jacket", "4", 0), ("Jacket", "3", 0), ("Jacket", "2", 2), ("Jacket", "1", 1))
+
+
+def test_ratings_left_out_by_a_filter_are_not_shown_as_zero():
+    where = {"rating": "2"}
+    table = crosstab("rating", "product", THEMES, REVIEWS, where=where)
+
+    assert stats.fill_star_ratings(table, where) == table

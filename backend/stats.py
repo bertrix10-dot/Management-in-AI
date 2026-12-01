@@ -176,6 +176,26 @@ def crosstab(
     return _table((a, b, "reviews"), rows, MAX_ROWS)
 
 
+STAR_RATINGS = ("5", "4", "3", "2", "1")  # the order star-rating charts show them in
+
+
+def fill_star_ratings(table: Table, where: Mapping[str, str] | None = None) -> Table:
+    """For a star-rating chart: a crosstab with rating as one of its two dimensions, with every rating from 5 down
+    to 1 and a 0 where there is no review. A crosstab filtered by rating is returned as it is: ratings left out by
+    the filter are not zero. Used for charts only, so the agent's tool results do not grow."""
+    if "rating" in (where or {}):
+        return table
+    at = table.columns.index("rating")
+    others = list(dict.fromkeys(row[1 - at] for row in table.rows))  # in the tool's order: largest first
+    counts = {(row[at], row[1 - at]): row[2] for row in table.rows}
+    rows = []
+    for star in STAR_RATINGS:
+        for other in others:
+            count = counts.get((star, other), 0)
+            rows.append((star, other, count) if at == 0 else (other, star, count))
+    return Table(columns=table.columns, rows=tuple(rows), total_rows=len(rows))
+
+
 def co_occurrence(theme_name: str, themes: Iterable[Theme]) -> Table:
     """Other themes that appear in the same reviews as this one, and what share of this theme's reviews they cover."""
     themes = list(themes)

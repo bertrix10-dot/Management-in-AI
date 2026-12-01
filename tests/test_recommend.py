@@ -248,6 +248,11 @@ def test_agent_is_told_to_keep_the_ledger_short_and_use_pies():
     assert "pie_chart" in INSTRUCTIONS
 
 
+def test_agent_is_told_a_chart_needs_one_value_for_each_label():
+    assert "one value for each x value (in each series)" in INSTRUCTIONS
+    assert "filter it to one value with where" in INSTRUCTIONS
+
+
 def test_theme_index_is_ranked_by_rating_impact_and_shows_it():
     index = theme_index(THEMES, REVIEWS)
 

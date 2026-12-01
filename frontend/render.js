@@ -124,19 +124,23 @@ function showReview(id, quotes) {
   byId("review-popup").showModal();
 }
 
-function reviewList(ids) {
-  const line = el("p", "refs", "Reviews: ");
+function reviewList(ids, label = "Reviews: ") {
+  const line = el("p", "refs", label);
   ids.forEach((id) => line.append(reviewLink(id), " "));
   return line;
 }
 
-const voteTag = () => el("span", "vote-tag", "Resolved by vote");
+// Under quotes, only the cited reviews that are not already quoted above are listed.
+function otherReviews(block) {
+  const quoted = new Set(block.quotes.map((q) => q.review_id));
+  const others = block.review_ids.filter((id) => !quoted.has(id));
+  return others.length ? [reviewList(others, block.quotes.length ? "More reviews: " : "Reviews: ")] : [];
+}
 
 function quoteLine(q) {
   const block = el("blockquote", "quote");
   block.append(reviewLink(q.review_id, [q.quote]), ` “${q.quote}”`);
   if (q.theme) block.append(el("span", "quote-theme", q.theme));
-  if (q.resolved_by_vote) block.append(voteTag());
   return block;
 }
 
@@ -212,7 +216,8 @@ function tableBlock(block) {
 
 const SERIES_COLOURS = 6;
 const seriesClass = (index) => `series-${index % SERIES_COLOURS}`;
-const xText = (block, x) => (DATE_COLUMNS.includes(block.x) ? formatDates(x) : String(x));
+const xText = (block, x) =>
+  block.x === "rating" ? `${x}★` : DATE_COLUMNS.includes(block.x) ? formatDates(x) : String(x);
 const seriesText = (block, name) => (name === block.y ? columnName(name) : formatValue(name));
 
 // For each series: x -> { y, label }.
@@ -223,7 +228,9 @@ function seriesValues(block) {
 }
 
 function xValues(block) {
-  return [...new Set(block.series.flatMap((series) => series.points.map(([x]) => x)))];
+  const xs = [...new Set(block.series.flatMap((series) => series.points.map(([x]) => x)))];
+  // Star ratings run from 5 down to 1, also when the series cover different ratings.
+  return block.x === "rating" ? xs.sort((a, b) => String(b).localeCompare(String(a))) : xs;
 }
 
 // The lowest and highest values drawn, always including zero.
@@ -289,7 +296,7 @@ const LINE_LABELS = 8; // at most this many labels under a line chart; the table
 function lineChart(block) {
   const box = chartFrame(block);
   const values = seriesValues(block);
-  const xs = xValues(block).sort((a, b) => String(a).localeCompare(String(b)));
+  const xs = block.x === "rating" ? xValues(block) : xValues(block).sort((a, b) => String(a).localeCompare(String(b)));
   const { low, span } = valueRange(block);
   const across = (i) => `${((i + 0.5) / xs.length) * 100}%`;
   const down = (y) => PLOT_PADDING + (1 - (y - low) / span) * PLOT_HEIGHT;
@@ -315,7 +322,8 @@ function lineChart(block) {
   const axis = el("div", "line-x");
   axis.style.gridTemplateColumns = `repeat(${xs.length}, minmax(0, 1fr))`;
   const step = Math.ceil(xs.length / LINE_LABELS);
-  xs.forEach((x, i) => axis.append(el("span", "", i % step === 0 ? xText(block, x) : "")));
+  // On narrow screens style.css hides every other label, so that they don't run into each other.
+  xs.forEach((x, i) => axis.append(el("span", i % (2 * step) ? "every-other" : "", i % step === 0 ? xText(block, x) : "")));
 
   const rows = values.map((series, s) => [
     el("th", "", seriesText(block, block.series[s].name)),
@@ -325,7 +333,8 @@ function lineChart(block) {
   return box;
 }
 
-// A pie chart: the slices and their percentages come from the backend (top 4 and "Other"); this only draws them.
+// A pie chart: the slices and their percentages come from the backend (top 4 and "Other", or all five star
+// ratings); this only draws them.
 const PIE_SIZE = 150;
 
 function pieChart(block) {
@@ -341,7 +350,7 @@ function pieChart(block) {
     const part = slice.value / block.total;
     if (part >= 0.9999) {
       plot.append(shape("circle", { class: colour, cx: centre, cy: centre, r: radius }));
-    } else {
+    } else if (part > 0) { // an empty slice (a star rating with no review) is only listed
       const end = angle + part * 2 * Math.PI;
       const from = [centre + radius * Math.cos(angle), centre + radius * Math.sin(angle)];
       const to = [centre + radius * Math.cos(end), centre + radius * Math.sin(end)];
@@ -349,7 +358,8 @@ function pieChart(block) {
       plot.append(shape("path", { class: colour, d: `M ${centre} ${centre} L ${from} A ${radius} ${radius} 0 ${large} 1 ${to} Z` }));
       angle = end;
     }
-    legend.append(el("li", colour, `${formatDates(slice.label)}: ${slice.share}`));
+    const name = block.x === "rating" ? `${slice.label}★` : formatDates(slice.label);
+    legend.append(el("li", colour, `${name}: ${slice.share}`));
   });
   box.append(plot, legend, el("p", "covers", block.caption));
   return box;
@@ -364,13 +374,10 @@ function paragraphBlock(block) {
   return box;
 }
 
+// The number once, in one sentence written by the backend from the calculation.
 function statBlock(block) {
   const box = el("div", "block block-stat");
-  box.append(
-    el("p", "stat-value", formatValue(block.value)),
-    el("p", "stat-label", block.label),
-    el("p", "covers", meaningText(block)),
-  );
+  box.append(el("p", "stat-line", formatDates(block.sentence)));
   return box;
 }
 
@@ -418,7 +425,8 @@ function themeCard(entry) {
   const card = el("article", "panel finding");
   const head = el("div", "finding-head");
   head.append(el("h2", "", themeName(entry)), el("span", `badge badge-${entry.kind}`, plural(entry.review_count, "review")));
-  card.append(head, impactLine(entry));
+  card.append(head);
+  if (entry.others_average) card.append(averagesLine(entry));
   [...new Set(entry.quotes.map((q) => q.review_id))].forEach((id) => {
     const own = entry.quotes.filter((q) => q.review_id === id);
     const line = el("p", "review-line");
@@ -426,34 +434,22 @@ function themeCard(entry) {
     const text = reviews[id]?.comment || "";
     const missing = addMarkedText(line, text, own.map((q) => q.quote), `mark-${entry.kind}`);
     missing.forEach((quote) => line.append(" ", el("mark", `mark-${entry.kind}`, `“${quote}”`)));
-    if (own.some((q) => q.resolved_by_vote)) line.append(voteTag());
     card.append(line);
   });
-  if (entry.resolved_by_vote > 0) {
-    card.append(el("p", "vote-note", `Includes findings resolved by vote: ${entry.resolved_by_vote}`));
-  }
   return card;
 }
 
-// Rating impact (computed in stats.py): how much this topic is associated with the average rating.
-function impactLine(entry) {
-  const line = el("p", `impact impact-${entry.kind}`);
-  line.append(el("strong", "", entry.impact_text));
-  if (entry.others_average) {
-    line.append(` · average ${entry.average_rating}★ vs ${entry.others_average}★ for the other reviews`);
-  }
-  return line;
+// How the topic's reviews are rated compared with the other reviews (both computed in stats.py).
+function averagesLine(entry) {
+  return el("p", "averages", `Average ${entry.average_rating}★ vs ${entry.others_average}★ for the other reviews`);
 }
 
 function smallerTopic(entry) {
   const item = el("li");
   const text = el("span");
   text.append(el("strong", "", themeName(entry)), " ");
-  entry.quotes.slice(0, 1).forEach((q) => {
-    text.append(reviewLink(q.review_id, [q.quote]), ` “${q.quote}”`);
-    if (q.resolved_by_vote) text.append(voteTag());
-  });
-  item.append(text, el("span", "", `${plural(entry.review_count, "review")} · ${entry.impact_text}`));
+  entry.quotes.slice(0, 1).forEach((q) => text.append(reviewLink(q.review_id, [q.quote]), ` “${q.quote}”`));
+  item.append(text, el("span", "", plural(entry.review_count, "review")));
   return item;
 }
 
@@ -488,8 +484,6 @@ function drawKindPage(page, kind, results) {
     ranked.filter((entry) => entry.main).map(themeCard),
     tooFewReviews(ranked) ? `No ${kind} is mentioned in enough reviews for the main list.` : "No topic made the main list.",
   );
-  const note = results.totals.impact_note;
-  if (note) byId(`${page}-cards`).prepend(el("p", "impact-note", note));
 
   const smaller = byId(`${page}-smaller`);
   const count = results.totals[kind === "problem" ? "smaller_problems" : "smaller_strengths"];
@@ -543,19 +537,22 @@ function patternCard(block, kind) {
   const card = el("article", "panel finding");
   const head = el("div", "finding-head");
   head.append(el("h2", "", block.theme), el("span", `badge badge-${kind}`, plural(block.support, "review")));
+  // Any pattern the backend does not grade "strong" is a weak link; "could be chance" only where the backend says so.
+  const strong = block.grade === "strong";
+  const couldBeChance = !strong && block.chance === "could be chance";
+  const grade = strong ? "Strong evidence" : couldBeChance ? "Weak link, could be chance" : "Weak link";
   const group = el("p", "pattern-group");
-  group.append(
-    el("span", `grade grade-${block.grade}`, block.grade === "strong" ? "Strong evidence" : "Possible pattern"),
-    ` ${formatDates(block.group)}`,
-  );
+  group.append(el("span", "grade", grade), ` ${formatDates(block.group)}`);
+  // The figures behind the sentence, for checking; "could be chance" is not said a second time.
+  const figures = formatDates(block.detail) + (couldBeChance ? "" : ` · ${block.chance}`);
   card.append(
     head,
     group,
     el("p", "", reportText(block.text, block.numbers)),
     el("p", "comparison", formatDates(block.comparison)),
-    el("p", "evidence", `${formatDates(block.detail)} · ${block.chance}`), // the figures behind the sentence, for checking
+    el("p", "evidence", figures),
     ...block.quotes.map(quoteLine),
-    reviewList(block.review_ids),
+    ...otherReviews(block),
   );
   addNumbersNote(card, block.numbers);
   return card;
@@ -573,7 +570,7 @@ function drawPatterns(results) {
 
 // --- Strategic actions ---------------------------------------------------------------------------
 
-const addressLine = (a) => `${a.kind === "problem" ? "Fixes problem" : "Builds on strength"} ${a.rank} · ${a.theme}`;
+const addressLine = (a) => `${a.kind === "problem" ? "Fixes" : "Builds on"}: ${a.theme}`;
 
 // A theme a failed action names. "Addresses", not "Fixes": the action did not pass the checks.
 const namedThemeLine = (a) =>
@@ -584,7 +581,7 @@ function failedActionCard(block) {
   const card = el("article", "panel action-card action-flagged");
   const reason = el("p");
   reason.append(el("strong", "", block.reason));
-  card.append(el("span", "badge badge-checking", "Needs checking"), el("h2", "", block.title || "Title not shown"), reason);
+  card.append(el("p", "checking-label", "Needs checking"), el("h2", "", block.title || "Title not shown"), reason);
   if (block.text) card.append(el("p", "", reportText(block.text, block.numbers)));
   card.append(...block.addresses.map((a) => el("p", "link-note", namedThemeLine(a))));
   if (block.review_ids.length) card.append(reviewList(block.review_ids));
@@ -596,14 +593,13 @@ function actionCard(block) {
   if (block.type !== "action") return failedActionCard(block);
   const card = el("article", "panel action-card");
   const top = block.addresses[0]; // the highest-ranked theme the action addresses
-  const badge = top.kind === "problem" ? `Priority ${top.rank}` : "Build on strength";
+  if (top.kind === "problem") card.append(el("span", "badge badge-problem", `Priority ${top.rank}`));
   card.append(
-    el("span", `badge badge-${top.kind}`, badge),
     el("h2", "", block.title),
     el("p", "", reportText(block.text, block.numbers)),
     ...block.quotes.map(quoteLine),
     ...block.addresses.map((a) => el("p", "link-note", addressLine(a))),
-    reviewList(block.review_ids),
+    ...otherReviews(block),
   );
   addNumbersNote(card, block.numbers);
   return card;
@@ -617,7 +613,7 @@ function drawActions(results) {
   const warning = byId("failed-actions");
   warning.hidden = failed === 0;
   warning.textContent =
-    `⚠ ${plural(failed, "action")} did not pass the checks. ` +
+    `${plural(failed, "action")} did not pass the checks. ` +
     `${failed === 1 ? "It stays" : "They stay"} on this page, marked "needs checking".`;
 }
 
@@ -637,7 +633,7 @@ function drawHome(results, counts, skipped) {
   const checking = byId("home-checking");
   const toCheck = results.totals.needs_checking;
   checking.hidden = toCheck === 0;
-  checking.textContent = `⚠ ${plural(toCheck, "item")} ${toCheck === 1 ? "needs" : "need"} checking`;
+  checking.textContent = `${plural(toCheck, "item")} ${toCheck === 1 ? "needs" : "need"} checking`;
 
   const actions = results.report.filter((block) => block.type === "action").slice(0, 3);
   fill(
@@ -650,18 +646,17 @@ function drawHome(results, counts, skipped) {
         el("strong", first.kind === "problem" ? "priority" : "strength", first.kind === "problem" ? `Priority ${first.rank}` : "Strength"),
         ` · ${block.title}`,
       );
-      item.append(line, el("small", "", addressLine(first)));
+      item.append(line, ...block.addresses.map((a) => el("small", "", addressLine(a))));
       return item;
     }),
     results.totals.failed_actions > 0 ? "No action passed the checks. See Strategic actions." : "No action was suggested.",
   );
 
-  const summary = byId("file-counts");
-  summary.textContent =
-    `${plural(counts.reviews_analysed, "review")} analysed · ${counts.reviews_skipped} skipped (could not be read)`;
-  summary.hidden = false;
-  byId("skipped").hidden = skipped.length === 0;
+  byId("file-counts").textContent =
+    `${plural(counts.reviews_analysed, "review")} analysed · ${counts.reviews_skipped} skipped`;
+  byId("why-skipped").hidden = skipped.length === 0;
   byId("skipped-list").replaceChildren(...skipped.map((row) => el("li", "", `Row ${row.row}: ${row.reason}`)));
+  byId("file-result").hidden = false;
 }
 
 // --- Showing and clearing ------------------------------------------------------------------------
@@ -673,8 +668,9 @@ const showResultAreas = (shown) => {
 
 // The counts and skipped rows under the upload box belong to the file that was analysed.
 function hideUploadResult() {
-  byId("file-counts").hidden = true;
-  byId("skipped").hidden = true;
+  byId("file-result").hidden = true;
+  byId("skipped-list").hidden = true; // the next list starts closed
+  byId("why-skipped").setAttribute("aria-expanded", "false");
 }
 
 // "answer" is what POST /api/analyze returns: { page, counts, skipped }.

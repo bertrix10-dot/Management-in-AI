@@ -41,7 +41,7 @@ One process serves both the page and the API on port 8000. Keep it that way.
 
 ## How to behave
 1. Never let the model count, add or compute percentages. It returns structured items, and stats.py does the arithmetic.
-2. Every finding carries a review id and an exact quote. A finding is flagged if evidence.py cannot match the quote (ignoring case, spacing and curly vs. straight quotes), or if the model said "unsure" and the vote did not resolve it. The page shows flagged findings, but they don't count in totals or rankings. Findings resolved by vote do count, and the page marks them as resolved by vote.
+2. Every finding carries a review id and an exact quote. A finding is flagged if evidence.py cannot match the quote (ignoring case, spacing and curly vs. straight quotes), or if the model said "unsure" and the vote did not resolve it. The page shows flagged findings, but they don't count in totals or rankings. Findings resolved by vote do count; the page does not mark them as resolved by vote (the data still records which they are).
 3. "unsure" is always an allowed answer, for the extractor and for every voter; never force a guess. An "unsure" item goes to 3 voters (backend/vote.py) and is resolved only if all 3 give the same answer; otherwise it stays flagged. The threshold and voter setup are provisional (see NOTES.md).
 4. State your assumptions and your plan before editing. If the request is ambiguous, ask.
 5. Make the smallest change that works, and touch only the files the task needs.

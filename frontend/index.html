@@ -19,14 +19,12 @@
     <section class="page" id="home">
       <div class="wrap">
         <h1>Turn Customer Reviews Into Strategic Actions</h1>
-        <p class="intro">Upload your reviews, see what matters most, and get actions you can act on.</p>
 
         <div class="steps">
           <section class="card upload">
             <p class="step">STEP 1</p>
             <h2>Upload reviews</h2>
             <label class="dropzone" id="dropzone">
-              <span class="dropzone-icon" aria-hidden="true">⇪</span>
               <strong>Drop your review file here</strong>
               <span class="dropzone-note">or click to browse</span>
               <input type="file" class="visually-hidden" id="file-input">
@@ -37,13 +35,12 @@
                 <span>📄 <span id="file-name"></span></span>
                 <strong id="file-status" role="status"></strong>
               </div>
-              <small id="file-counts" hidden></small>
+              <div class="file-result" id="file-result" hidden>
+                <p><span id="file-counts"></span> <button type="button" class="why" id="why-skipped" aria-expanded="false" aria-controls="skipped-list">Why?</button></p>
+                <ul class="skipped" id="skipped-list" hidden></ul>
+              </div>
             </div>
-            <div class="skipped" id="skipped" hidden>
-              <h3>Could not be read</h3>
-              <ul id="skipped-list"></ul>
-            </div>
-            <button type="button" class="button button-teal" id="analyse" disabled>Analyse reviews</button>
+            <button type="button" class="button button-navy" id="analyse" disabled>Analyse reviews</button>
             <p class="waiting" id="waiting" role="status" hidden>Please wait, this can take a few minutes. Don't close or reload this page.</p>
           </section>
 
@@ -53,7 +50,7 @@
             <p class="card-empty" data-empty>Awaiting content</p>
             <ul id="home-findings" data-results hidden></ul>
             <p class="warning" id="home-checking" hidden></p>
-            <button type="button" class="button button-white" data-go="issues">View issues</button>
+            <button type="button" class="button button-navy button-ringed" data-go="issues">View</button>
           </section>
 
           <section class="card actions">
@@ -61,7 +58,7 @@
             <h2>Strategic actions</h2>
             <p class="card-empty" data-empty>Awaiting content</p>
             <ul id="home-actions" data-results hidden></ul>
-            <button type="button" class="button button-navy" data-go="actions">See all actions</button>
+            <button type="button" class="button button-navy" data-go="actions">View</button>
           </section>
         </div>
 
@@ -79,7 +76,7 @@
     <section class="page" id="issues" hidden>
       <nav class="crumbs" aria-label="Breadcrumb">
         <div class="crumbs-inner">
-          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <button type="button" class="crumb-home" data-go="home">Home</button>
           <span class="crumb-divider" aria-hidden="true">/</span>
           <span class="crumb-current" aria-current="page">Issues</span>
         </div>
@@ -93,10 +90,6 @@
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
           <button type="button" class="title-link" data-go="actions">Strategic actions</button>
         </div>
-        <p class="lead">The problems that come up most, each with a checked quote from a review.</p>
-        <p class="legend">
-          <span class="key key-problem">Problem</span>
-        </p>
 
         <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
@@ -106,29 +99,21 @@
           <details class="smaller" id="issues-smaller" hidden>
             <summary>
               <span class="smaller-title"></span>
-              <span class="when-closed">Show ▾</span>
-              <span class="when-open">Hide ▴</span>
+              <span class="when-closed">Show</span>
+              <span class="when-open">Hide</span>
             </summary>
             <ul></ul>
           </details>
 
           <h2 class="section-title">Insights</h2>
-          <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
-
           <!-- The report agent's blocks for this page are drawn here, in order. -->
           <div class="panel report" id="issues-report"></div>
 
           <section class="checking" id="issues-checking" hidden>
-            <h2>⚠ Needs checking</h2>
-            <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
+            <h2>Issues</h2>
+            <p>The tool wasn't sure about these, so they weren't included in totals or rankings.</p>
             <ul></ul>
           </section>
-        </div>
-
-        <div class="page-buttons">
-          <button type="button" class="button button-outline" data-go="home">← Back to home</button>
-          <button type="button" class="button button-navy" data-print>⤓ Download PDF report</button>
-          <button type="button" class="button button-teal" data-go="strengths">See strengths →</button>
         </div>
       </div>
     </section>
@@ -137,7 +122,7 @@
     <section class="page" id="strengths" hidden>
       <nav class="crumbs" aria-label="Breadcrumb">
         <div class="crumbs-inner">
-          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <button type="button" class="crumb-home" data-go="home">Home</button>
           <span class="crumb-divider" aria-hidden="true">/</span>
           <span class="crumb-current" aria-current="page">Strengths</span>
         </div>
@@ -151,10 +136,6 @@
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
           <button type="button" class="title-link" data-go="actions">Strategic actions</button>
         </div>
-        <p class="lead">The strengths that come up most, each with a checked quote from a review.</p>
-        <p class="legend">
-          <span class="key key-strength">Strength</span>
-        </p>
 
         <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
@@ -163,29 +144,21 @@
           <details class="smaller" id="strengths-smaller" hidden>
             <summary>
               <span class="smaller-title"></span>
-              <span class="when-closed">Show ▾</span>
-              <span class="when-open">Hide ▴</span>
+              <span class="when-closed">Show</span>
+              <span class="when-open">Hide</span>
             </summary>
             <ul></ul>
           </details>
 
           <h2 class="section-title">Insights</h2>
-          <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
-
           <!-- The report agent's blocks for this page are drawn here, in order. -->
           <div class="panel report" id="strengths-report"></div>
 
           <section class="checking" id="strengths-checking" hidden>
-            <h2>⚠ Needs checking</h2>
-            <p>The tool wasn't sure about these. They are shown so you can check them, but not counted in any totals or rankings.</p>
+            <h2>Issues</h2>
+            <p>The tool wasn't sure about these, so they weren't included in totals or rankings.</p>
             <ul></ul>
           </section>
-        </div>
-
-        <div class="page-buttons">
-          <button type="button" class="button button-outline" data-go="issues">← Back to issues</button>
-          <button type="button" class="button button-navy" data-print>⤓ Download PDF report</button>
-          <button type="button" class="button button-teal" data-go="patterns">See correlations &amp; trends →</button>
         </div>
       </div>
     </section>
@@ -194,7 +167,7 @@
     <section class="page" id="patterns" hidden>
       <nav class="crumbs" aria-label="Breadcrumb">
         <div class="crumbs-inner">
-          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <button type="button" class="crumb-home" data-go="home">Home</button>
           <span class="crumb-divider" aria-hidden="true">/</span>
           <span class="crumb-current" aria-current="page">Correlations &amp; trends</span>
         </div>
@@ -207,7 +180,7 @@
           <h1 class="title title-navy">Correlations &amp; trends</h1>
           <button type="button" class="title-link" data-go="actions">Strategic actions</button>
         </div>
-        <p class="lead">Problems and strengths linked to each other, or to a product, time period, star rating or buyer type. Linked, not caused.</p>
+        <p class="lead">This shows the Relationship between the Issues and Strengths Identified and the Trends observed across the reviews.</p>
         <p class="legend">
           <span class="key key-problem">Problem</span>
           <span class="key key-strength">Strength</span>
@@ -217,19 +190,11 @@
 
         <div data-results hidden>
           <h2 class="section-title">Insights</h2>
-          <p class="section-note">Findings from your reviews, shown as text, numbers or charts.</p>
-
           <!-- The report agent's blocks for this page are drawn here, in order. -->
           <div class="panel report" id="patterns-report"></div>
 
           <!-- One card per pattern, strongest first. -->
           <div class="cards" id="pattern-cards"></div>
-        </div>
-
-        <div class="page-buttons">
-          <button type="button" class="button button-outline" data-go="strengths">← Back to strengths</button>
-          <button type="button" class="button button-navy" data-print>⤓ Download PDF report</button>
-          <button type="button" class="button button-teal" data-go="actions">See strategic actions →</button>
         </div>
       </div>
     </section>
@@ -238,7 +203,7 @@
     <section class="page" id="actions" hidden>
       <nav class="crumbs" aria-label="Breadcrumb">
         <div class="crumbs-inner">
-          <button type="button" class="crumb-home" data-go="home">← Home</button>
+          <button type="button" class="crumb-home" data-go="home">Home</button>
           <span class="crumb-divider" aria-hidden="true">/</span>
           <span class="crumb-current" aria-current="page">Strategic actions</span>
         </div>
@@ -251,18 +216,11 @@
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
           <h1 class="title title-navy">Strategic actions</h1>
         </div>
-        <p class="lead">Suggested actions, in priority order. Each checked action names the problem it fixes or the strength it builds on, and shows a quote. Actions that did not pass the checks are marked "needs checking".</p>
-
         <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
         <div data-results hidden>
           <div class="cards" id="action-cards"></div>
           <p class="warning actions-warning" id="failed-actions" hidden></p>
-        </div>
-
-        <div class="page-buttons">
-          <button type="button" class="button button-outline" data-go="home">← Back to home</button>
-          <button type="button" class="button button-navy" data-print>⤓ Download PDF report</button>
         </div>
       </div>
     </section>
@@ -271,10 +229,10 @@
   <!-- Pop-up for a file that can't be read, or an analysis that couldn't run. app.js opens it, writes the title
        and first line, and hides the CSV help when the problem is not the file's. -->
   <dialog class="popup" id="file-popup" aria-labelledby="file-popup-title">
-    <h2 id="file-popup-title">This file can't be read</h2>
+    <h2 id="file-popup-title">This File Can't Be Read</h2>
     <p id="file-popup-message"></p>
     <div id="file-popup-help">
-      <h3>How to make a CSV file</h3>
+      <h3>How To Make A CSV File</h3>
       <ol>
         <li>Open Excel or Google Sheets.</li>
         <li>Put each review on its own row.</li>
@@ -289,7 +247,7 @@
       <a href="https://www.youtube.com/watch?v=OrqSOq2Q3kc" target="_blank" rel="noopener noreferrer">Not sure? Watch a short video</a>
     </div>
     <form method="dialog">
-      <button class="button button-teal" autofocus>OK</button>
+      <button class="button button-navy" autofocus>OK</button>
     </form>
   </dialog>
 
@@ -299,7 +257,7 @@
     <p class="review-about" id="review-popup-about"></p>
     <p class="review-text" id="review-popup-text"></p>
     <form method="dialog">
-      <button class="button button-teal" autofocus>OK</button>
+      <button class="button button-navy" autofocus>OK</button>
     </form>
   </dialog>
 

@@ -14,10 +14,18 @@ document.addEventListener("click", (event) => {
   if (trigger) showPage(trigger.dataset.go);
 });
 
-// Report: the "Download PDF report" buttons open the browser's print window, which can save a PDF.
+// Report: "Download PDF report" on Home opens the browser's print window, which can save a PDF.
 // What gets printed is set in style.css.
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-print]")) window.print();
+});
+
+// "Why?" after the review counts shows or hides the rows that were skipped.
+const whyButton = document.getElementById("why-skipped");
+whyButton.addEventListener("click", () => {
+  const list = document.getElementById("skipped-list");
+  list.hidden = !list.hidden;
+  whyButton.setAttribute("aria-expanded", String(!list.hidden));
 });
 
 // Closed lists are opened while printing, so the report leaves nothing out, and closed again afterwards.
@@ -68,7 +76,7 @@ function showFilePopup(message) {
   fileBox.hidden = true;
   analyseButton.disabled = true;
   hideUploadResult();
-  filePopupTitle.textContent = "This file can't be read";
+  filePopupTitle.textContent = "This File Can't Be Read";
   filePopupMessage.textContent = message;
   filePopupHelp.hidden = false;
   filePopup.showModal();

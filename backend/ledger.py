@@ -72,6 +72,11 @@ TOOLS: dict[str, Callable[[Mapping[str, Any], Context], stats.Table]] = {
 }
 
 
+def _call_of(source: Mapping[str, Any], ctx: Context) -> Mapping[str, Any]:
+    """The tool call behind a source that run_tool has accepted: the source itself, or the call its "ref" cites."""
+    return ctx.calls[source["ref"]] if isinstance(source.get("ref"), str) else source
+
+
 def run_tool(call: Any, ctx: Context) -> stats.Table:
     if isinstance(call, Mapping) and isinstance(call.get("ref"), str):
         if call["ref"] not in ctx.calls:
@@ -303,7 +308,7 @@ def resolve_value(ref: Any, ctx: Context) -> tuple[str, str, str]:
             f"{source}: {len(matches)} rows match {dict(selector)}; pick exactly one with \"row\" "
             f"(the first {len(table.rows)} of {table.total_rows} rows are available)"
         )
-    call = ctx.calls[ref["ref"]] if isinstance(ref.get("ref"), str) else ref
+    call = _call_of(ref, ctx)
     scope = scope_of(call, selector)
     if ref.get("scope") is not None:
         _check_declared_scope(ref["scope"], scope, source)
@@ -408,12 +413,27 @@ def _paragraph(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # text
     return {"type": block["type"], "text": text, "review_ids": _review_ids(block, ctx, errors), "numbers": numbers}
 
 
+def _stat_sentence(call: Mapping[str, Any], column: str, value: str, meaning: str) -> str:
+    """The stat card's one line: the number once, in a sentence written by code from the calculation."""
+    if call["tool"] == "theme_summary":
+        theme = call["args"]["theme"]
+        if column == "review_count":
+            return f"{value} review mentions {theme}" if value == "1" else f"{value} reviews mention {theme}"
+        if column == "share":
+            return f"{value} of reviews mention {theme}"
+        if column == "average_rating":
+            return f"Reviews that mention {theme} average {value} stars"
+    return f"{meaning[0].upper()}{meaning[1:]}: {value}"
+
+
 def _stat(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     label = _plain(block, "label", ctx, errors)
     if "value" not in block:
         raise BlockError('"value" is missing: give a source with "tool", "args", "row" and "column"')
-    value, covers, meaning = resolve_value(block["value"], ctx)
-    return {"type": "stat", "label": label, "value": value, "covers": covers, "meaning": meaning}
+    source = block["value"]
+    value, covers, meaning = resolve_value(source, ctx)
+    sentence = _stat_sentence(_call_of(source, ctx), source["column"], value, meaning)
+    return {"type": "stat", "label": label, "value": value, "covers": covers, "meaning": meaning, "sentence": sentence}
 
 
 def _quotes(block: Mapping, ctx: Context, errors: list[str]) -> dict:
@@ -446,6 +466,30 @@ def _table(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     }
 
 
+def _star_ratings(source: Mapping[str, Any], table: stats.Table, ctx: Context) -> stats.Table:
+    """The table for a chart by star rating: a crosstab gets every rating from 5 to 1, zeros included. Other tools'
+    tables are left as they are: in them a missing row does not mean zero."""
+    call = _call_of(source, ctx)
+    if call["tool"] != "crosstab":
+        return table
+    return stats.fill_star_ratings(table, call["args"].get("where"))
+
+
+def _highest_first(rating: Any) -> int:
+    return -int(rating)
+
+
+def _each_label_once(x: str, labels: Sequence[Any]) -> None:
+    """The page shows one value for each label, so a label with several values would show only one of them (or repeat
+    a pie slice). Code does not add them up either: a review can mention several themes, so a sum could count it
+    twice. The chart goes back to the agent."""
+    if len(set(labels)) < len(labels):
+        raise BlockError(
+            f"the chart needs each {x.replace('_', ' ')} once, but some have several values; filter the other column "
+            "to one value with where, or set it as the series of a bar or line chart"
+        )
+
+
 def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_chart and line_chart
     title = _plain(block, "title", ctx, errors)
     table = run_tool(block.get("source"), ctx)
@@ -464,23 +508,31 @@ def _chart(block: Mapping, ctx: Context, errors: list[str]) -> dict:  # bar_char
     x_at, y_at = table.columns.index(x), table.columns.index(y)
     if not all(isinstance(row[y_at], (int, float)) and not isinstance(row[y_at], bool) for row in table.rows):
         raise BlockError(f"'y': column {y!r} is not a number")
+    if "rating" in (x, series):
+        table = _star_ratings(block["source"], table, ctx)
     groups: dict[str, list] = {}
     for row in table.rows:
         name = str(row[table.columns.index(series)]) if series is not None else y
         groups.setdefault(name, []).append([row[x_at], row[y_at]])
+    for points in groups.values():
+        _each_label_once(x, [point[0] for point in points])
     if block["type"] == "line_chart":
         if x == "month":
             _fill_empty_months(groups)
         for points in groups.values():
             points.sort(key=lambda point: str(point[0]))
-    names = sorted(groups)
+    if x == "rating":  # star ratings run from 5 down to 1
+        for points in groups.values():
+            points.sort(key=lambda point: _highest_first(point[0]))
+    names = sorted(groups, key=_highest_first) if series == "rating" else sorted(groups)
+    shown = {name: f"{name}★" if series == "rating" else name for name in names}
     return {
         "type": block["type"],
         "title": title,
         "x": x,
         "y": y,
         "y_unit": _unit(y),
-        "series": [{"name": name, "points": groups[name]} for name in names],
+        "series": [{"name": shown[name], "points": groups[name]} for name in names],
         # Ready-to-show text for every value, in the same order as each series' points: the page never calculates.
         "labels": [[format_value(y, point[1]) for point in groups[name]] for name in names],
         "total_rows": table.total_rows,
@@ -526,12 +578,20 @@ def _pie(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     x_at, y_at = table.columns.index(x), table.columns.index(y)
     if _unit(y) != "number" or not all(isinstance(r[y_at], int) and not isinstance(r[y_at], bool) and r[y_at] >= 0 for r in table.rows):
         raise BlockError(f"'y': a pie needs counts (whole numbers such as reviews), not {y!r}")
-    rows = sorted(((str(r[x_at]), r[y_at]) for r in table.rows if r[y_at] > 0), key=lambda row: (-row[1], row[0]))
-    if not rows:
+    if x == "rating":
+        table = _star_ratings(block["source"], table, ctx)
+    values = [(str(r[x_at]), r[y_at]) for r in table.rows]
+    _each_label_once(x, [label for label, _ in values])
+    if x == "rating":
+        # Star ratings: all of them, from 5 down to 1, zeros included, so there is no "Other".
+        slices = sorted(values, key=lambda row: _highest_first(row[0]))
+    else:
+        rows = sorted((row for row in values if row[1] > 0), key=lambda row: (-row[1], row[0]))
+        top, rest = rows[:PIE_SLICES], rows[PIE_SLICES:]
+        slices = top + ([("Other", sum(value for _, value in rest))] if rest else [])
+    total = sum(value for _, value in slices)
+    if not total:
         raise BlockError("the source has nothing to show: every count is 0")
-    top, rest = rows[:PIE_SLICES], rows[PIE_SLICES:]
-    slices = top + ([("Other", sum(value for _, value in rest))] if rest else [])
-    total = sum(value for _, value in rows)
     caption = (
         "Each slice is a share of all mentions: one review can mention several themes."
         if x == "theme"

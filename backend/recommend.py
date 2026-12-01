@@ -70,6 +70,9 @@ row you picked, as field and value pairs; for example product = Men's fleece hoo
 checks it. If a number is limited by a filter (a product, a period, a window, a rating), the sentence must say so: \
 write "2 of the hoodie reviews", not "2 reviews".
 - A source is always a result_id from a tool you called in this conversation.
+- A chart shows one value for each x value (in each series): if its source has several, as a crosstab of two \
+dimensions does, make the other column the series (bar and line charts only) or filter it to one value with where, \
+or code sends the chart back.
 - Text, highlight and action blocks cite the review ids they rely on. Use only review ids from the index or from \
 tool results.
 - Write theme names exactly as they appear in the index.
