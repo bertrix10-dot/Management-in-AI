@@ -246,7 +246,7 @@ def test_strong_pattern_shows_its_evidence():
     assert rendered["page"] == "patterns"
     assert rendered["grade"] == "strong"
     # One statement a manager can read without comparing numbers; the figures behind it stay for checking.
-    assert rendered["comparison"] == '"Damaged box" is 9.0× more common in reviews mentioning Late delivery than in other reviews'
+    assert rendered["comparison"] == '"Damaged box" is 9.0× more common in reviews mentioning Late delivery'
     assert rendered["detail"] == "75% of reviews mentioning Late delivery vs 8% of other reviews"
     assert rendered["lift"] == "9.0× more common"
     assert rendered["chance"] == "unlikely to be chance"
@@ -490,6 +490,20 @@ def test_action_whose_reviews_do_not_mention_its_themes_is_sent_back():
 # --- review texts and totals for the page --------------------------------------------------------------------
 
 
+def test_page_data_lists_the_counted_quotes_of_each_review_by_theme():
+    # The page hides evidence until a card is clicked; then it shows each review with its quotes for that card.
+    page = build_ledger([], CTX)
+
+    assert page["evidence"]["R1"] == [
+        {"theme": "Late delivery", "quote": "Arrived late"},
+        {"theme": "Damaged box", "quote": "box was crushed"},
+        {"theme": "Price", "quote": "too expensive"},
+    ]
+    assert page["evidence"]["R4"] == [{"theme": "Comfort", "quote": "Comfortable"}], "resolved by vote counts; flagged does not"
+    assert {"theme": "Damaged box", "quote": "lost it"} not in page["evidence"]["R2"], "a flagged quote is never evidence"
+    assert set(page["evidence"]) <= set(page["reviews"]), "every review with evidence can be opened"
+
+
 def test_page_data_has_the_reviews_it_refers_to_without_buyers():
     page = build_ledger([], CTX)
 
@@ -628,12 +642,12 @@ def test_pie_from_a_cut_table_is_sent_back():
     assert "Other" in errors_of(block, Context(themes=many, reviews_by_id=REVIEWS))
 
 
-def test_main_flags_in_the_page_data_follow_the_top_five_rule():
+def test_main_flags_in_the_page_data_follow_the_top_six_rule():
     themes = [Theme(f"T{i}", "problem", tuple(obs(f"R{n:02}", "x") for n in range(1, 4 + i))) for i in range(7)]
 
     problems = build_ledger([], Context(themes=themes, reviews_by_id=PATTERN_REVIEWS))["ranking"]["problems"]
 
-    assert [p["main"] for p in problems] == [True] * 5 + [False, False]
+    assert [p["main"] for p in problems] == [True] * 6 + [False]
 
 
 # --- chart labels: ready to show, so the page never calculates --------------------------------------------------
@@ -1058,15 +1072,14 @@ def test_rejected_pattern_message_shows_the_figures():
 
 
 def test_cards_show_the_rating_impact_in_words_and_the_comparison():
-    # Price: R1, R2, R5 rated 1, 2, 2 (average 1.67); the other reviews R3, R4 rated 5 and 4 (average 4.5).
-    # Impact: share 3/5 x gap 2.83 x weight 3/8 = 0.64 stars.
+    # Price: R1, R2, R5 rated 1, 2, 2 (average 1.67); the other reviews R3, R4 rated 5 and 4 (average 4.5): 2.8 lower.
     page = build_ledger([], CTX)
 
     price = page["ranking"]["problems"][0]
-    assert price["impact_text"] == "associated with 0.64★ off your average rating"
+    assert price["impact_text"] == "its reviews are rated 2.8★ lower than the others"
     assert price["others_average"] == "4.5"
     comfort = page["ranking"]["strengths"][0]
-    assert comfort["impact_text"] == "associated with +0.32★ on your average rating"
+    assert comfort["impact_text"] == "its reviews are rated 2.8★ higher than the others"
 
 
 def test_problem_not_linked_to_lower_ratings_says_so():
@@ -1076,6 +1089,24 @@ def test_problem_not_linked_to_lower_ratings_says_so():
     entry = build_ledger([], Context(themes=themes, reviews_by_id=reviews))["ranking"]["problems"][0]
 
     assert entry["impact_text"] == "mentioned, but not linked to lower ratings"
+
+
+def test_cards_get_a_short_rating_impact_label():
+    # The bubble shows "Impact on rating: -2.8★": the gap from stats.py, formatted by code, never by the page.
+    ranking = build_ledger([], CTX)["ranking"]
+    by_theme = {e["theme"]: e for e in ranking["problems"] + ranking["strengths"]}
+
+    assert by_theme["Price"]["impact"] == "−2.8★"
+    assert by_theme["Comfort"]["impact"] == "+2.8★"
+
+
+def test_no_impact_label_when_not_linked_to_the_ratings():
+    reviews = {f"R{i}": review(f"R{i}", "Jacket", "", "2026-03-02", 5 if i <= 3 else 2) for i in range(1, 7)}
+    themes = [Theme("Tight but fine", "problem", tuple(obs(f"R{i}", "x") for i in range(1, 4)))]
+
+    entry = build_ledger([], Context(themes=themes, reviews_by_id=reviews))["ranking"]["problems"][0]
+
+    assert entry["impact"] == "", "an impact that rounds to nothing, or points the other way, is not shown as a number"
 
 
 def test_small_files_get_a_note_that_impacts_are_rough():
@@ -1249,3 +1280,145 @@ def test_chart_still_wrong_after_the_redrafts_shows_a_notice_and_no_numbers():
     [shown] = build_ledger([block], CTX)["report"]
 
     assert shown["type"] == "flagged_block" and "series" not in shown
+
+
+# --- insights: one sentence and one chart or stat ---------------------------------------------------
+
+
+PRICE_SHARE = {"tool": "theme_summary", "args": {"theme": "Price"}, "column": "share"}
+
+
+def insight(**fields):
+    return {"type": "insight", "text": "Price is the top complaint.", "review_ids": ["R1"], "visual": "stat",
+            "value": PRICE_SHARE, **fields}
+
+
+def test_insight_is_one_sentence_with_the_stat_that_shows_it():
+    rendered = render(insight())
+
+    assert rendered["type"] == "insight"
+    assert rendered["text"] == "Price is the top complaint."
+    assert rendered["review_ids"] == ["R1"]
+    assert rendered["visual"]["type"] == "stat"
+    assert rendered["visual"]["sentence"] == "60% of reviews mention Price"
+    assert "title" not in rendered["visual"] and "label" not in rendered["visual"], "the sentence is the title"
+
+
+def test_insight_with_a_chart():
+    chart = {"source": {"tool": "crosstab", "args": {"a": "theme", "b": "product", "where": {"product": "Jacket"}}},
+             "x": "theme", "y": "reviews"}
+
+    rendered = render(insight(visual="bar_chart", value=None, **chart))
+
+    assert rendered["visual"]["type"] == "bar_chart"
+    assert rendered["visual"]["series"] == [{"name": "reviews", "points": [["Price", 3], ["Damaged box", 2], ["Late delivery", 2]]}]
+
+
+def test_insight_longer_than_one_line_is_sent_back():
+    sixteen = " ".join(["word"] * 16) + "."
+
+    assert "at most 15 words" in errors_of(insight(text=sixteen))
+    assert "one sentence" in errors_of(insight(text="Price leads. Delivery follows."))
+
+
+def test_insight_needs_a_chart_or_stat():
+    assert "'visual' must be one of" in errors_of(insight(visual=None))
+    assert "'visual' must be one of" in errors_of(insight(visual="table"))
+
+
+def test_insights_count_toward_the_page_cap():
+    blocks = [insight(page="issues") for _ in range(7)]
+
+    errors = check_blocks(blocks, CTX)
+
+    assert len(errors) == 1 and "block 7" in errors[0] and "already has 6 insights" in errors[0]
+
+
+# An insight's chart fits the screen: a bar chart has at most 6 bars.
+MANY_REVIEWS = {f"R{n:02}": review(f"R{n:02}", "Jacket", "", f"2026-{n:02}-05", 1 + n % 5) for n in range(1, 11)}
+MANY_THEMES = [Theme(f"T{i}", "problem", tuple(obs(f"R{n:02}", "x") for n in range(1, 2 + i))) for i in range(8)]
+MANY_CTX = Context(themes=MANY_THEMES, reviews_by_id=MANY_REVIEWS)
+
+
+def bars(x, b):
+    return insight(text="Some topics stand out.", review_ids=["R01"], visual="bar_chart", value=None,
+                   source={"tool": "crosstab", "args": {"a": x, "b": b, "where": {"product": "Jacket"}}}, x=x, y="reviews")
+
+
+def test_insight_bar_chart_keeps_the_six_biggest_bars_and_says_so():
+    visual = render(bars("theme", "product"), MANY_CTX)["visual"]
+
+    assert [x for x, _ in visual["series"][0]["points"]] == ["T7", "T6", "T5", "T4", "T3", "T2"]
+    assert visual["labels"] == [["8", "7", "6", "5", "4", "3"]]
+    assert visual["cut"] == "Top 6 of 8"
+
+
+def test_insight_bar_chart_that_fits_has_no_note():
+    assert "cut" not in render(insight(visual="bar_chart", value=None, x="theme", y="reviews",
+                                       source={"tool": "crosstab", "args": {"a": "theme", "b": "product", "where": {"product": "Jacket"}}}))["visual"]
+
+
+def test_insight_bar_chart_by_month_with_too_many_bars_is_sent_back():
+    assert "line_chart" in errors_of(bars("month", "product"), MANY_CTX)
+
+
+# --- patterns: only the 6 strongest on the page -------------------------
+
+
+def test_only_the_six_strongest_patterns_are_shown():
+    weak = {**pattern("Price"), "page": None}
+    strong = {**pattern("Damaged box"), "page": None}
+
+    page = build_ledger([weak] + [strong] * 6, PATTERN_CTX)
+
+    shown = [b for b in page["report"] if b["type"] == "pattern"]
+    assert len(shown) == 6 and all(b["grade"] == "strong" for b in shown)
+    assert len(page["patterns"]) == 6
+    assert page["left_out"] == [{"type": "pattern", "page": "patterns", "reason": "only the 6 strongest patterns are shown"}]
+
+
+def test_actions_are_numbered_one_two_three_in_the_order_shown():
+    # The badge says the action's place in the list, not the rank of its theme (which can jump: 2, 3, 4, 10).
+    blocks = [
+        action(title="Fix delivery", themes=["Late delivery"], review_ids=["R1"]),
+        action(title="Keep the comfort", text="Keep it.", themes=["Comfort"], review_ids=["R3"]),
+        action(title="Review prices", text="Review them.", themes=["Price"], review_ids=["R1"]),
+    ]
+
+    actions = [b for b in build_ledger(blocks, CTX)["report"] if b["page"] == "actions"]
+
+    assert [a["title"] for a in actions] == ["Review prices", "Fix delivery", "Keep the comfort"]
+    assert [a["priority"] for a in actions] == [1, 2, 3]
+
+
+# --- actions: a detailed recommendation and an optional chart or stat, shown when the action is clicked ----
+
+
+def test_action_carries_a_detailed_recommendation_with_numbers_from_code():
+    rendered = render(action(
+        themes=["Price"], review_ids=["R1"],
+        details="Compare prices with similar products; {share} of reviews mention price.",
+        values={"share": PRICE_SHARE},
+    ))
+
+    assert rendered["details"] == "Compare prices with similar products; 60% of reviews mention price."
+
+
+def test_action_details_are_kept_short_and_never_typed_numbers():
+    long = " ".join(["word"] * 61) + "."
+
+    assert "at most 60 words" in errors_of(action(details=long))
+    assert "number typed directly" in errors_of(action(details="Cut prices by 10% now."))
+
+
+def test_action_can_show_a_chart_or_stat_like_an_insight():
+    rendered = render(action(themes=["Price"], review_ids=["R1"], visual="stat", value=PRICE_SHARE))
+
+    assert rendered["visual"]["type"] == "stat"
+    assert rendered["visual"]["sentence"] == "60% of reviews mention Price"
+
+
+def test_action_without_details_or_visual_still_works():
+    rendered = render(action())
+
+    assert rendered["details"] == "" and rendered["visual"] is None

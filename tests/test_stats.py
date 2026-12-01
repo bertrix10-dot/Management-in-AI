@@ -129,19 +129,26 @@ def test_theme_summary_refuses_unknown_or_all_flagged_themes():
         theme_summary("Late", [theme("Late", obs("R1", status="flagged"))], REVIEWS)
 
 
-def test_main_list_is_at_most_the_top_five():
-    # A ledger is read fast: only the top themes are cards, the rest go under "More topics".
+def test_main_list_is_at_most_the_top_six():
+    # A ledger is read fast: only the top themes are cards (a 3x2 matrix), the rest go under "More topics".
     many = [stats_with(10 - i, 0.5) for i in range(MAIN_MAX_CARDS + 2)]
 
-    assert MAIN_MAX_CARDS == 5
-    assert main_flags(many) == [True] * 5 + [False, False]
+    assert MAIN_MAX_CARDS == 6
+    assert main_flags(many) == [True] * 6 + [False, False]
+
+
+def test_a_theme_too_small_for_a_card_does_not_use_up_a_card():
+    # Cards go to the first six big-enough themes in ranking order, so the matrix is full whenever it can be.
+    ranked = [stats_with(10, 0.5), stats_with(2, 0.5)] + [stats_with(9, 0.5)] * 6
+
+    assert main_flags(ranked) == [True, False] + [True] * 5 + [False]
 
 
 def test_main_list_still_needs_the_threshold():
     assert main_flags([stats_with(10, 0.5), stats_with(2, 0.5)]) == [True, False]
 
 
-# --- rating impact: how many reviews x how much lower they are rated (CLAUDE.md "Ranking") ------------------
+# --- rating impact: how much lower a topic's reviews are rated (severity), mixed with how common it is -------
 
 
 def reviews_with(ratings):
@@ -153,14 +160,24 @@ def ids(first, last):
     return [f"R{i:03}" for i in range(first, last + 1)]
 
 
-def test_rating_impact_is_share_times_the_gap_weighted_for_small_groups():
+def test_severity_is_the_gap_and_the_ranking_score_mixes_it_with_reach():
     # 10 reviews: 4 mention the problem and give 3 stars, the other 6 give 5 stars.
     reviews = reviews_with([3] * 4 + [5] * 6)
     stats = theme_stats(theme("Sizing", *[obs(i) for i in ids(1, 4)]), reviews)
 
     assert stats.others_average == pytest.approx(5.0)
-    # gap 5 - 3 = 2, weighted by 4 / (4 + 5); share 4 / 10.
-    assert stats.impact == pytest.approx(0.4 * 2 * 4 / 9)
+    assert stats.gap == pytest.approx(2.0)  # shown on the bubble: "Impact on rating: -2.0"
+    # Ranking score: the gap, pulled towards 0 for small topics (4 / (4 + 3)), times the square root of the share.
+    assert stats.impact == pytest.approx(2 * 4 / 7 * 0.4 ** 0.5)
+
+
+def test_a_very_low_rated_topic_outranks_a_common_mild_one():
+    # 100 reviews: "Falls apart" in 11 rated 1, "Bit stiff" in 60 rated 3, the other 29 rated 5.
+    reviews = reviews_with([1] * 11 + [3] * 60 + [5] * 29)
+    falls_apart = theme("Falls apart", *[obs(i) for i in ids(1, 11)])
+    stiff = theme("Bit stiff", *[obs(i) for i in ids(12, 71)])
+
+    assert [s.theme.name for s in rank_themes([stiff, falls_apart], reviews).problems] == ["Falls apart", "Bit stiff"]
 
 
 def test_a_severe_problem_outranks_a_more_frequent_mild_one():
@@ -183,13 +200,16 @@ def test_a_tiny_angry_group_does_not_outrank_a_big_problem():
     assert [s.theme.name for s in rank_themes([a, b], reviews).problems] == ["B", "A"]
 
 
-def test_one_review_against_many_happy_ones_has_a_small_impact():
-    # The worry: 1 review at 1 star, 60 others at 5 stars. Share 1/61 keeps it small.
-    reviews = reviews_with([1] + [5] * 60)
-    stats = theme_stats(theme("Broken", obs("R001")), reviews)
+def test_one_extreme_review_does_not_outrank_a_real_problem():
+    # The worry: 1 review at 1 star; "Tight" in 10 reviews at 4 stars; 60 others at 5 stars.
+    reviews = reviews_with([1] + [4] * 10 + [5] * 60)
+    broken = theme("Broken", obs("R001"))
+    tight = theme("Tight", *[obs(i) for i in ids(2, 11)])
 
-    assert stats.impact == pytest.approx((1 / 61) * 4 * 1 / 6)
-    assert stats.impact < 0.02
+    ranking = rank_themes([broken, tight], reviews)
+
+    assert [s.theme.name for s in ranking.problems] == ["Tight", "Broken"]
+    assert ranking.problems[1].gap > ranking.problems[0].gap, "the single review is more severe, but far less common"
 
 
 def test_problem_mentioned_in_happy_reviews_has_no_positive_impact_and_sinks():
@@ -207,7 +227,8 @@ def test_strength_impact_is_positive_when_its_reviews_are_rated_higher():
     reviews = reviews_with([5] * 4 + [2] * 6)
     stats = theme_stats(theme("Warm", *[obs(i, "strength") for i in ids(1, 4)], kind="strength"), reviews)
 
-    assert stats.impact == pytest.approx(0.4 * 3 * 4 / 9)
+    assert stats.gap == pytest.approx(3.0)
+    assert stats.impact == pytest.approx(3 * 4 / 7 * 0.4 ** 0.5)
 
 
 def test_equal_impact_goes_to_more_reviews():

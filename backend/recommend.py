@@ -29,15 +29,16 @@ mentioned in high ratings, themes more common among returning buyers. Use the to
 write it. Each tool result has a result_id (such as "t3").
 
 Your answer is a list of blocks. Block types and the fields they use (set every other field to null):
-- heading: text.
-- text, highlight: text, review_ids. A highlight is a short "act on this first" callout.
-- stat: label, value.
-- quotes: review_ids (their verified quotes are shown).
-- table: title, source. At most 8 rows: filter the tool result, or use a chart.
-- bar_chart, line_chart: title, source, x, y, and series if the chart has several lines or bar groups.
-- pie_chart: title, source, x (the column that names the slices), y (a column of counts, such as reviews). Code \
-keeps the 4 biggest slices and adds up the rest as "Other". Use it to show how something splits, e.g. the main \
-problems of one product (crosstab of theme by product, filtered to that product); one pie per product reads well.
+- insight: text, values, review_ids, visual, and the visual's fields. An insight is one sentence of at most 15 \
+words that a manager understands at a glance, plus the one chart or stat that shows it (field "visual"):
+  - "stat": value. Code writes the number as a short sentence under yours.
+  - "bar_chart", "line_chart": source, x, y, and series if the chart has several lines or bar groups. A bar chart shows at most 6 bars: code keeps the 6 biggest. A timeline (by month) with more is a line_chart.
+  - "pie_chart": source, x (the column that names the slices), y (a column of counts, such as reviews). Code \
+keeps the 4 biggest slices and adds up the rest as "Other"; star ratings are all shown, from 5 to 1. Use it to show \
+how something splits, e.g. the star ratings of one product.
+  Write the sentence as the takeaway a manager should remember, like a headline: "Comfort is the clearest sign of a happy review", not a description of the chart ("Ratings of comfort reviews"). Keep a professional tone, like a consultant's summary: clear and confident, no slang or colloquial phrases. Strong words (clearest, biggest, only, most) are welcome when the tool results show them; a link between things is fine, never a cause ("goes with", "is the clearest sign of", not "drives" or "causes"). Pattern sentences follow the same style.
+  The sentence is the visual's title: write no other title. Its review_ids are the reviews behind it; a manager \
+opens them by clicking the insight, so do not mention reviews or quotes in the sentence.
 - pattern: theme, group, text. A pattern says the theme is more common in a group of reviews than in the other \
 reviews. The group is another theme (kind "theme", value: its name), a product ("product"), a period ("period", \
 with start and end), a rating or range of ratings ("rating", value like "1" or "4-5") or a buyer type \
@@ -45,8 +46,16 @@ with start and end), a rating or range of ratings ("rating", value like "1" or "
 evidence (strong or possible) and shows the reviews and quotes behind it; it rejects a theme that is not more \
 common in the group. Check an idea with check_pattern before you write it. A pattern shows that things go \
 together, not why: write "appear together" or "is more common in", never that one thing causes another.
-- action: title (a short name for the action, no numbers), text (what to do), themes (the themes it addresses), \
-review_ids (reviews from the themes it addresses: code shows their checked quotes). Its priority comes from the ranking.
+- action: title (a short name for the action, no numbers), text (what to do, one line), themes (the themes it \
+addresses), review_ids (reviews from the themes it addresses), details, and optionally a visual. Its priority \
+comes from the ranking. When a manager clicks the action, the page shows its details: two or three sentences, at \
+most 60 words, on how to carry it out (numbers as placeholders, like any text), and its visual if it has one (field \
+"visual" with the visual's fields, as for an insight): a chart or stat that shows why the action matters. Set \
+visual to null when no chart adds anything. \
+Word actions in a constructive, neutral way, for the business that will read them: describe what customers \
+perceive and suggest an improvement ("Add close-up photos of the fabric so customers know what to expect"), and \
+never imply that the business is dishonest, misleading, careless or at fault ("show the real fabric", "stop \
+hiding", "finally fix").
 
 The ledger has separate pages, and every block says which page it goes on (field "page"): "issues" for what \
 goes wrong, "strengths" for what customers like, "patterns" for correlations and trends across themes. Pattern \
@@ -58,13 +67,13 @@ Rules:
 - Only write what the reviews and tool results show. Do not guess at business consequences (sales, conversion, \
 returns) or at causes the reviews do not state. If a cause seems likely, say it is a possibility and cite the \
 reviews that point to it.
-- Keep the ledger short: a manager reads it at a glance. A text or highlight is one or two sentences, at most 40 \
-words. Each page shows at most 6 insights (headings and patterns do not count): choose the most important. A \
-table has at most 8 rows.
+- Keep the ledger short: a manager reads it at a glance. On the issues, strengths and patterns pages write only \
+insight blocks (and pattern blocks on patterns). Each page shows at most 6 insights, and the patterns page at \
+most 6 patterns (code keeps the strongest): choose the most important.
 - Never type a number, percentage or date yourself, not even one you read in a tool result. In text, write a \
 placeholder such as {{late_share}} and add it to "values" with its source (a result_id), the row (column and \
 value pairs that pick exactly one row; null if the result has one row), the column, and its scope. Code fills in \
-the number. Headings, titles and labels contain no numbers at all.
+the number. Titles contain no numbers at all.
 - The scope says what the number covers: every setting of the tool call it comes from (except a and b) plus the \
 row you picked, as field and value pairs; for example product = Men's fleece hoodie and theme = Bad fit. Code \
 checks it. If a number is limited by a filter (a product, a period, a window, a rating), the sentence must say so: \
@@ -73,7 +82,7 @@ write "2 of the hoodie reviews", not "2 reviews".
 - A chart shows one value for each x value (in each series): if its source has several, as a crosstab of two \
 dimensions does, make the other column the series (bar and line charts only) or filter it to one value with where, \
 or code sends the chart back.
-- Text, highlight and action blocks cite the review ids they rely on. Use only review ids from the index or from \
+- Insight and action blocks cite the review ids they rely on. Use only review ids from the index or from \
 tool results.
 - Write theme names exactly as they appear in the index.
 - You have at most {TOOL_BUDGET} tool calls; then write the report.
@@ -158,6 +167,8 @@ REPORT_SCHEMA = _obj(
             x=_NULLABLE_TEXT,
             y=_NULLABLE_TEXT,
             series=_NULLABLE_TEXT,
+            visual={"anyOf": [{"type": "string", "enum": list(ledger.VISUALS)}, {"type": "null"}]},
+            details=_NULLABLE_TEXT,
             value={"anyOf": [_obj(**_REF), {"type": "null"}]},
             values={"type": ["array", "null"], "items": _obj(name=_TEXT, **_REF)},
         ),

@@ -86,7 +86,6 @@ h1 { font-size: 34px; line-height: 1.2; }
 .file-result { margin-top: 4px; color: var(--grey); }
 .why { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--navy); text-decoration: underline; cursor: pointer; }
 .skipped { max-height: 170px; margin-top: 6px; overflow: auto; }
-.waiting { margin-top: 10px; font-size: 16px; color: var(--grey); }
 .dropzone.busy { opacity: 0.45; cursor: not-allowed; }
 .card-empty { font-size: 16px; }
 
@@ -170,7 +169,7 @@ mark { padding: 2px 5px; border-radius: 4px; }
 .checking li + li { margin-top: 8px; }
 .checking li strong { color: #b95c0a; }
 
-/* Strategic actions */
+/* Recommended actions */
 .action-card { margin-top: 16px; padding: 33px 21px 19px; font-size: 16px; }
 .lead + .action-card { margin-top: 18px; }
 .action-card h2 { margin-top: 7px; font-size: 19px; }
@@ -235,7 +234,7 @@ th { background: #f8f9fb; }
 .line-x span { display: flex; justify-content: center; white-space: nowrap; } /* centred even when wider than its column */
 @media screen and (max-width: 700px) { .line-x .every-other { visibility: hidden; } }
 
-/* Correlations & trends, and Strategic actions */
+/* Correlations & trends, and Recommended actions */
 .pattern-group { margin-bottom: 8px; font-size: 16px; color: var(--grey); }
 .grade { margin-right: 6px; font-weight: 700; color: var(--navy); }
 .comparison { font-weight: 700; }
@@ -253,7 +252,7 @@ th { background: #f8f9fb; }
   .download { flex-direction: column; align-items: flex-start; }
 }
 
-/* Printed report: Issues, Strengths, Correlations & trends and Strategic actions, each on a new sheet. No Home. */
+/* Printed report: Issues, Strengths, Correlations & trends and Recommended actions, each on a new sheet. No Home. */
 .print-logo { display: none; }
 @page { margin: 14mm; }
 @media print {
@@ -272,7 +271,7 @@ th { background: #f8f9fb; }
   .quote, .block-stat, .block-flagged, .bar-group, tr { break-inside: avoid; page-break-inside: avoid; }
   .block-heading, .block-title, .chart-legend { break-after: avoid; page-break-after: avoid; }
   .print-logo { display: block; height: 60px; margin-bottom: 14px; }
-  #home { display: none; }
+  #home, #loading { display: none; }
   #issues, #strengths, #patterns, #actions { display: block; } /* all four, whichever is showing on screen */
   #strengths, #patterns, #actions { break-before: page; page-break-before: always; }
   .wrap-narrow { max-width: none; padding: 0; }
@@ -299,3 +298,194 @@ th { background: #f8f9fb; }
 
 /* Issues and Strengths: average rating of a topic's reviews and of the others (numbers from stats.py) */
 .averages { margin: 4px 0 12px; }
+
+/* Our version: Home is only the upload card, and each results page has a PDF button at the bottom */
+.steps-single { grid-template-columns: minmax(0, 520px); justify-content: center; }
+#home h1 { text-align: center; }
+.page-buttons { display: flex; justify-content: center; margin-top: 28px; }
+.page-buttons .button { width: auto; padding: 0 18px; }
+
+/* Loading screen while the analysis runs: everything centred */
+.wrap.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 64px); padding-top: 0; padding-bottom: 0; text-align: center; } /* the whole screen under the 64px top bar */
+.robot-scene { margin-top: 24px; }
+
+/* The loading robot: it sweeps a magnifying glass down a paper, ticks it, and the next paper slides in */
+.robot-scene { width: 280px; max-width: 80vw; height: auto; }
+.rb-desk { stroke: var(--line); stroke-width: 4; stroke-linecap: round; }
+.rb-paper { fill: var(--white); stroke: var(--line); stroke-width: 2; }
+.rb-text { stroke: #c9d0dc; stroke-width: 4; stroke-linecap: round; }
+.rb-title { stroke: var(--navy); stroke-width: 5; stroke-linecap: round; }
+.rb-star { fill: var(--line); }
+.rb-star-on { fill: #f2b84b; }
+.rb-tick { fill: none; stroke: var(--teal); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.rb-body { fill: var(--navy); }
+.rb-screen { fill: #e8eef7; }
+.rb-eye { fill: var(--navy); }
+.rb-smile { fill: none; stroke: var(--navy); stroke-width: 2.5; stroke-linecap: round; }
+.rb-cheek { fill: #f4a7b9; }
+.rb-light { fill: var(--teal); }
+.rb-antenna { stroke: var(--navy); stroke-width: 3; stroke-linecap: round; }
+.rb-arm { stroke: var(--navy); stroke-width: 6; stroke-linecap: round; }
+.rb-lens { fill: rgba(255, 255, 255, 0.45); stroke: var(--navy); stroke-width: 5; }
+.rb-glint { fill: none; stroke: var(--white); stroke-width: 2.5; stroke-linecap: round; }
+
+.robot-bob { animation: rb-bob 0.75s ease-in-out infinite; }
+.robot-arm { transform-origin: 100px 112px; animation: rb-scan 1.5s ease-in-out infinite; }
+.rb-eyes { animation: rb-look 1.5s ease-in-out infinite; }
+.rb-eye { transform-box: fill-box; transform-origin: center; animation: rb-blink 4s infinite; }
+.rb-ball { animation: rb-glow 0.75s ease-in-out infinite; }
+.paper { opacity: 0; animation: rb-paper 3s ease-in-out infinite; }
+.rb-tick { opacity: 0; animation: rb-tick 3s infinite; }
+.paper-b, .paper-b .rb-tick { animation-delay: -1.5s; } /* the two papers take turns */
+@keyframes rb-bob { 50% { transform: translateY(-3px); } }
+@keyframes rb-scan { 0%, 100% { transform: rotate(-22deg); } 70% { transform: rotate(20deg); } }
+@keyframes rb-look { 0%, 100% { transform: translate(2px, -1.5px); } 70% { transform: translate(2px, 2px); } }
+@keyframes rb-blink { 0%, 88%, 100% { transform: scaleY(1); } 92% { transform: scaleY(0.1); } }
+@keyframes rb-glow { 50% { opacity: 0.45; } }
+@keyframes rb-paper {
+  0% { opacity: 0; transform: translateX(24px); }
+  6%, 42% { opacity: 1; transform: translateX(0); }
+  50%, 100% { opacity: 0; transform: translateX(-24px); }
+}
+@keyframes rb-tick { 0%, 30% { opacity: 0; } 34%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .robot-scene * { animation: none !important; }
+  .paper-a { opacity: 1; }
+  .robot-arm { transform: rotate(0deg); }
+}
+
+/* Evidence behind a click: cards show no reviews or quotes; clicking one opens the reviews behind it */
+.has-evidence { cursor: pointer; transition: box-shadow 0.15s; }
+.has-evidence:hover { box-shadow: 0 4px 14px rgb(35 58 94 / 18%); }
+.has-evidence:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.popup-evidence { width: min(640px, calc(100% - 32px)); max-height: 85vh; overflow-y: auto; }
+.popup .evidence-list { margin-top: 12px; padding-left: 0; list-style: none; }
+.evidence-review + .evidence-review { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.evidence-review .review-text { margin-top: 4px; font-size: 15px; }
+.block-quotes p { font-weight: 700; }
+
+/* Issues and Strengths: a 3x2 bubble matrix (top 6 topics) that fits the first screen, "more topics" under it */
+.bubble-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.bubble-grid > .finding { display: flex; flex-direction: column; min-height: clamp(140px, 24vh, 210px); margin-top: 0; padding: 18px 20px; border-radius: 22px; }
+.bubble-grid .finding-head { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 0; }
+.bubble-grid .finding h2 { font-size: 20px; line-height: 1.25; }
+.bubble-grid .averages { margin: auto 0 0; padding-top: 12px; font-size: 15px; color: var(--grey); }
+.bubble-grid > .nothing { grid-column: 1 / -1; }
+.more-topics { display: block; margin: 14px auto 0; padding: 6px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--navy); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.more-topics:hover { border-color: var(--navy); }
+@media print { .more-topics { display: none; } }
+@media (max-width: 760px) { .bubble-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .bubble-grid { grid-template-columns: 1fr; } }
+/* The pop-up's list of smaller topics */
+.topic-item + .topic-item { border-top: 1px solid var(--line); }
+.topic-button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 4px; border: 0; background: none; color: var(--navy); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.topic-button:hover strong { text-decoration: underline; }
+/* Shown only in the printed report (e.g. the full list of smaller topics) */
+@media screen { .print-only { display: none !important; } }
+
+/* Insights: one bold sentence and one chart or stat, two cards per row on wide screens */
+.report { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.report > :not(.block-insight) { grid-column: 1 / -1; }
+.report > .block + .block, .report > .block + .nothing { margin-top: 0; }
+.block-insight { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+.insight-line { font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--navy); }
+.block-insight .block-stat { border: 0; padding: 0; }
+.block-insight .stat-line { font-size: 15px; font-weight: 400; color: var(--grey); }
+.block-insight .pie-plot { margin: 4px auto; }
+
+/* Star-rating pies: one navy scale, 5 stars deepest, 1 star lightest */
+.stars-5 { --series: #1b2f4f; }
+.stars-4 { --series: #3d5d8c; }
+.stars-3 { --series: #6f8fbf; }
+.stars-2 { --series: #a9bfdd; }
+.stars-1 { --series: #dbe5f2; }
+.pie-plot .stars-1 { stroke: #a9bfdd; } /* the lightest slice keeps an outline against the white card */
+
+/* The four results pages as a small stepper, left to right: passed steps navy, the current one a navy pill, the
+   ones ahead grey, arrows between them. It sits above the page's big question title. */
+.title-row { justify-content: center; align-items: center; gap: 4px 6px; }
+.title-row + .page-question { margin-top: 18px; text-align: center; }
+.title-row .title, .title-row .title-link { padding: 5px 12px; border-radius: 999px; font-size: 15px; }
+.title-row .title-link:has(~ .title) { color: var(--navy); } /* steps already passed */
+.step-arrow { color: #a8b1c2; font-size: 16px; }
+@media print {
+  .step-arrow { display: none; }
+  .title-row .title { padding: 6px 0.46em; border-radius: 12px; font-size: 26px; }
+}
+.chart-cut { margin-top: -4px; font-size: 13px; color: var(--grey); }
+
+/* Pattern cards: grade pill, the sentence as the main line, one grey line under it; colour on the left = kind */
+.pattern-card { border-left-width: 5px; }
+.pattern-problem { border-left-color: var(--red); }
+.pattern-strength { border-left-color: var(--green); }
+.pattern-grade { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--background); font-size: 13px; font-weight: 700; color: var(--navy); }
+.pattern-card .insight-line { margin-top: 10px; }
+.pattern-sub { margin-top: 8px; font-size: 15px; color: var(--grey); }
+
+/* Correlations & trends: compact pattern cards, three per row (a 3x2 grid for the 6 patterns) */
+#pattern-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+#pattern-cards > .finding { margin-top: 0; padding: 12px 14px; border-radius: 16px; }
+#pattern-cards .pattern-grade { padding: 1px 8px; font-size: 12px; }
+#pattern-cards .insight-line { margin-top: 6px; font-size: 18px; line-height: 1.25; }
+#pattern-cards .pattern-sub { margin-top: 6px; font-size: 14px; line-height: 1.35; }
+@media (max-width: 760px) { #pattern-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { #pattern-cards { grid-template-columns: 1fr; } }
+
+/* Polished look (screen only; the printed report stays plain white): a soft cool background, cards that float on
+   layered shadows instead of grey borders, and a gentle lift on clickable cards */
+@media screen {
+  body {
+    background:
+      radial-gradient(1100px 520px at 50% -160px, #e3eaf5 0%, rgb(227 234 245 / 0%) 70%),
+      linear-gradient(180deg, #f7f9fc 0%, #eef2f8 100%);
+    background-attachment: fixed;
+  }
+  .panel, .block-insight, .upload, .smaller, .more-topics {
+    border-color: rgb(35 58 94 / 7%);
+    box-shadow: 0 1px 2px rgb(35 58 94 / 5%), 0 8px 24px rgb(35 58 94 / 7%);
+  }
+  .panel.report { padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .panel.report > .nothing { padding: 16px 18px; border-radius: 16px; background: var(--white); }
+  .has-evidence { transition: box-shadow 0.18s ease, transform 0.18s ease; }
+  .has-evidence:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgb(35 58 94 / 6%), 0 14px 32px rgb(35 58 94 / 13%); }
+  .crumbs { background: rgb(255 255 255 / 72%); backdrop-filter: blur(6px); border-bottom-color: rgb(35 58 94 / 8%); }
+}
+@media screen and (prefers-reduced-motion: reduce) { .has-evidence:hover { transform: none; } }
+
+/* Background: soft white S-shaped ribbons and lines over the gradient, fixed behind the page (screen only) */
+@media screen {
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%23ffffff' stroke-linecap='round'%3E%3Cpath d='M-120 640 C 260 420 420 860 760 600 S 1180 180 1560 360' stroke-width='150' stroke-opacity='0.5'/%3E%3Cpath d='M-120 260 C 300 40 480 480 820 260 S 1240 -80 1560 80' stroke-width='90' stroke-opacity='0.35'/%3E%3Cpath d='M-120 730 C 260 510 420 950 760 690 S 1180 270 1560 450' stroke-width='2' stroke-opacity='0.95'/%3E%3Cpath d='M-120 762 C 260 542 420 982 760 722 S 1180 302 1560 482' stroke-width='1.5' stroke-opacity='0.75'/%3E%3Cpath d='M-120 794 C 260 574 420 1014 760 754 S 1180 334 1560 514' stroke-width='1' stroke-opacity='0.55'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat;
+  }
+}
+
+/* A clicked action: the detailed recommendation, its chart or stat, the topics it is aimed at, a link to the reviews */
+.popup .action-lead { margin-top: 14px; font-size: 16px; font-weight: 700; color: var(--navy); }
+.evidence-body > * + * { margin-top: 16px; }
+.evidence-body:not(:empty) { margin-top: 12px; }
+.action-details { font-size: 16px; line-height: 1.5; }
+.action-visual { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
+.action-topics { padding: 0; list-style: none; font-size: 14px; color: var(--grey); }
+.action-topics li + li { margin-top: 4px; }
+.see-reviews { margin: 18px auto 0; }
+
+/* Pattern cards keep their colour stripe (red = problem, green = strength) over the soft card borders above */
+#pattern-cards > .pattern-problem { border-left: 5px solid var(--red); }
+#pattern-cards > .pattern-strength { border-left: 5px solid var(--green); }
+
+/* Guide (experiment, guide.js): the loading robot in the top-right corner of Issues, under the top bar, with a speech bubble */
+.guide { position: fixed; top: 76px; right: 18px; z-index: 30; display: flex; align-items: flex-start; gap: 2px; max-width: min(430px, calc(100% - 32px)); animation: guide-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.guide[hidden] { display: none; }
+.guide-robot { flex: none; width: 118px; height: auto; }
+.guide-bubble { position: relative; margin-top: 34px; padding: 14px 16px; border-radius: 16px; background: var(--white); box-shadow: 0 8px 28px rgb(35 58 94 / 18%); font-size: 15px; line-height: 1.4; color: var(--navy); }
+.guide-bubble::after { content: ""; position: absolute; right: -8px; top: 22px; border: 8px solid transparent; border-right: 0; border-left-color: var(--white); }
+.guide-bubble p + p { margin-top: 4px; }
+.guide-close { margin-top: 10px; padding: 5px 14px; border: 0; border-radius: 999px; background: var(--navy); color: var(--white); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+/* The glass is held still and the eyes look straight ahead; the robot only bobs and blinks */
+.guide .robot-arm { animation: none; transform: rotate(-30deg); }
+.guide .rb-eyes { animation: none; transform: translate(2px, 0); }
+@keyframes guide-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 480px) { .guide-robot { width: 86px; } .guide-bubble { margin-top: 24px; font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .guide, .guide * { animation: none !important; } .guide .robot-arm { transform: rotate(-30deg); } }
+@media print { .guide { display: none !important; } }

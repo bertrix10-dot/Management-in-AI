@@ -20,14 +20,17 @@ class ThemeStats:
     review_count: int
     average_rating: float  # each review counted once
     share: float  # review_count / all reviews in the file, from 0 to 1
-    # Rating impact (CLAUDE.md "Ranking"): the theme's share of reviews x how much lower (problems) or higher
-    # (strengths) its reviews are rated than the other reviews, with that gap counting less for small groups.
-    # In stars on the average rating; 0 or below means "mentioned, but not linked to lower (higher) ratings".
+    # Ranking score (CLAUDE.md "Ranking"): the gap, pulled towards 0 for small themes (n / (n + IMPACT_SHRINK)),
+    # times the share of reviews to the power IMPACT_REACH_POWER. 0 or below: not linked to lower (higher) ratings.
     impact: float = 0.0
     others_average: float | None = None  # average rating of the reviews that do not mention the theme
+    # Severity, shown on the card as "Impact on rating": how much lower (problems) or higher (strengths) the theme's
+    # reviews are rated than the other reviews, in stars. 0 or below: not linked to lower (higher) ratings.
+    gap: float = 0.0
 
 
-IMPACT_SHRINK = 5  # PROVISIONAL (NOTES.md): the gap counts n / (n + 5): 3 reviews -> 38%, 12 -> 71%, 60 -> 92%
+IMPACT_SHRINK = 3  # PROVISIONAL (NOTES.md): in the ranking, a theme's gap counts n / (n + 3): 1 review -> 25%, 3 -> 50%, 12 -> 80%
+IMPACT_REACH_POWER = 0.5  # PROVISIONAL (NOTES.md): how much being common counts (1 = in proportion, 0 = not at all)
 
 
 @dataclass(frozen=True)
@@ -50,15 +53,16 @@ def theme_stats(theme: Theme, reviews_by_id: Mapping[str, Review]) -> ThemeStats
     gap = 0.0 if others_average is None else others_average - average  # how much lower its reviews are rated
     if theme.kind == "strength":
         gap = -gap  # for a strength: how much higher
-    weight = len(review_ids) / (len(review_ids) + IMPACT_SHRINK)  # small groups count less
+    weight = len(review_ids) / (len(review_ids) + IMPACT_SHRINK)  # a small group's gap is less certain
     return ThemeStats(
         theme=theme,
         review_ids=review_ids,
         review_count=len(review_ids),
         average_rating=average,
         share=share,
-        impact=share * gap * weight,
+        impact=gap * weight * share ** IMPACT_REACH_POWER,
         others_average=others_average,
+        gap=gap,
     )
 
 
@@ -85,13 +89,19 @@ def is_main(stats: ThemeStats) -> bool:
     return stats.review_count >= MAIN_MIN_REVIEWS and stats.share >= MAIN_MIN_SHARE
 
 
-MAIN_MAX_CARDS = 5  # PROVISIONAL (NOTES.md): at most this many cards per page; the rest go under "More topics"
+MAIN_MAX_CARDS = 6  # PROVISIONAL (NOTES.md): at most this many cards per page (a 3x2 matrix); the rest go under "More topics"
 
 
 def main_flags(ranked: Sequence[ThemeStats]) -> list[bool]:
-    """For one ranked list (problems or strengths): which themes are cards in the main list. The top
-    MAIN_MAX_CARDS that are also big enough; everything else is collapsed, never dropped."""
-    return [is_main(s) and index < MAIN_MAX_CARDS for index, s in enumerate(ranked)]
+    """For one ranked list (problems or strengths): which themes are cards in the main list. The first
+    MAIN_MAX_CARDS themes, in ranking order, that are big enough: a theme too small for a card does not use one up.
+    Everything else is collapsed, never dropped."""
+    flags, cards = [], 0
+    for s in ranked:
+        card = is_main(s) and cards < MAIN_MAX_CARDS
+        cards += card
+        flags.append(card)
+    return flags
 
 
 # --- Analysis tools for the report agent ---------------------------------------------------------

@@ -1,0 +1,3100 @@
+{
+ "page": {
+  "totals": {
+   "reviews_analysed": 82,
+   "smaller_problems": 6,
+   "smaller_strengths": 3,
+   "needs_checking": 2,
+   "failed_actions": 0,
+   "impact_note": ""
+  },
+  "report": [
+   {
+    "type": "insight",
+    "text": "Thin, cheap-feeling fabric is the most frequent complaint.",
+    "numbers": [],
+    "review_ids": [
+     "R1SEZBE0292HBG",
+     "R2U5SMVARCB1Q0",
+     "R28YMMR4WXWTWE",
+     "R1HR3L1AL9MMXT",
+     "R2SRO18B9FDHFZ",
+     "R15QVCSCDAYSFR"
+    ],
+    "visual": {
+     "type": "stat",
+     "value": "16",
+     "covers": "theme = Thin, cheap-feeling fabric; theme = Thin, cheap-feeling fabric",
+     "meaning": "number of reviews that mention Thin, cheap-feeling fabric",
+     "sentence": "16 reviews mention Thin, cheap-feeling fabric"
+    },
+    "page": "issues"
+   },
+   {
+    "type": "insight",
+    "text": "Poor overall quality is the clearest sign of a low rating.",
+    "numbers": [],
+    "review_ids": [
+     "R38H72OQARW4CM",
+     "R2F2JREV8216RP",
+     "R3IC0PO0L41MFR",
+     "R28YMMR4WXWTWE",
+     "R9LSZPORNXZCN",
+     "R3C1OOEN03EB1B"
+    ],
+    "visual": {
+     "type": "stat",
+     "value": "1.6",
+     "covers": "theme = Poor overall quality; theme = Poor overall quality",
+     "meaning": "average rating of reviews that mention Poor overall quality",
+     "sentence": "Reviews that mention Poor overall quality average 1.6 stars"
+    },
+    "page": "issues"
+   },
+   {
+    "type": "insight",
+    "text": "Most polo buyers are moderately satisfied rather than enthusiastic.",
+    "numbers": [],
+    "review_ids": [
+     "RVBBQ4MQAFB3I",
+     "R3A9F5ONTZRUPQ",
+     "R28YMMR4WXWTWE",
+     "R9LSZPORNXZCN"
+    ],
+    "visual": {
+     "type": "pie_chart",
+     "x": "rating",
+     "y": "reviews",
+     "slices": [
+      {
+       "label": "5",
+       "value": 5,
+       "share": "10%"
+      },
+      {
+       "label": "4",
+       "value": 14,
+       "share": "28%"
+      },
+      {
+       "label": "3",
+       "value": 18,
+       "share": "36%"
+      },
+      {
+       "label": "2",
+       "value": 6,
+       "share": "12%"
+      },
+      {
+       "label": "1",
+       "value": 7,
+       "share": "14%"
+      }
+     ],
+     "total": 50,
+     "caption": "Each slice is a share of the total (50 reviews)."
+    },
+    "page": "issues"
+   },
+   {
+    "type": "insight",
+    "text": "Chinos ratings are polarised between very satisfied and very dissatisfied buyers.",
+    "numbers": [],
+    "review_ids": [
+     "R38H72OQARW4CM",
+     "RPVN0CCXHXYAW",
+     "R6869XRB3KDUN",
+     "R1NG4QZMSVCUVB",
+     "R387MD2PZOEARS",
+     "R3U7SUDG8IOM19"
+    ],
+    "visual": {
+     "type": "pie_chart",
+     "x": "rating",
+     "y": "reviews",
+     "slices": [
+      {
+       "label": "5",
+       "value": 9,
+       "share": "28%"
+      },
+      {
+       "label": "4",
+       "value": 6,
+       "share": "19%"
+      },
+      {
+       "label": "3",
+       "value": 3,
+       "share": "9%"
+      },
+      {
+       "label": "2",
+       "value": 4,
+       "share": "12%"
+      },
+      {
+       "label": "1",
+       "value": 10,
+       "share": "31%"
+      }
+     ],
+     "total": 32,
+     "caption": "Each slice is a share of the total (32 reviews)."
+    },
+    "page": "issues"
+   },
+   {
+    "type": "insight",
+    "text": "Tears and splits are a recent issue, all reported since April.",
+    "numbers": [],
+    "review_ids": [
+     "R38H72OQARW4CM",
+     "RPVN0CCXHXYAW",
+     "R6869XRB3KDUN",
+     "R1NG4QZMSVCUVB"
+    ],
+    "visual": {
+     "type": "line_chart",
+     "x": "month",
+     "y": "reviews",
+     "y_unit": "number",
+     "series": [
+      {
+       "name": "Cargo jogger chinos",
+       "points": [
+        [
+         "2026-04",
+         0
+        ],
+        [
+         "2026-05",
+         0
+        ],
+        [
+         "2026-06",
+         0
+        ],
+        [
+         "2026-07",
+         0
+        ],
+        [
+         "2026-08",
+         0
+        ],
+        [
+         "2026-09",
+         1
+        ],
+        [
+         "2026-10",
+         1
+        ]
+       ]
+      },
+      {
+       "name": "Long-sleeve polo (golf/tennis)",
+       "points": [
+        [
+         "2026-04",
+         1
+        ],
+        [
+         "2026-05",
+         0
+        ],
+        [
+         "2026-06",
+         0
+        ],
+        [
+         "2026-07",
+         0
+        ],
+        [
+         "2026-08",
+         1
+        ],
+        [
+         "2026-09",
+         0
+        ],
+        [
+         "2026-10",
+         0
+        ]
+       ]
+      }
+     ],
+     "labels": [
+      [
+       "0",
+       "0",
+       "0",
+       "0",
+       "0",
+       "1",
+       "1"
+      ],
+      [
+       "1",
+       "0",
+       "0",
+       "0",
+       "1",
+       "0",
+       "0"
+      ]
+     ],
+     "total_rows": 4
+    },
+    "page": "issues"
+   },
+   {
+    "type": "insight",
+    "text": "Comfort is the most valued strength.",
+    "numbers": [],
+    "review_ids": [
+     "RKHTLQ94I0FQE",
+     "R2SRO18B9FDHFZ",
+     "R160C0FLONFLUI",
+     "R1F33A4EXOJGJH",
+     "R1IC5UU639T0IN",
+     "R1G16LGIQGVUW2"
+    ],
+    "visual": {
+     "type": "stat",
+     "value": "4.1",
+     "covers": "theme = Comfortable to wear; theme = Comfortable to wear",
+     "meaning": "average rating of reviews that mention Comfortable to wear",
+     "sentence": "Reviews that mention Comfortable to wear average 4.1 stars"
+    },
+    "page": "strengths"
+   },
+   {
+    "type": "insight",
+    "text": "Comfort is usually praised together with pockets, style and fit.",
+    "numbers": [],
+    "review_ids": [
+     "RKHTLQ94I0FQE",
+     "R2SRO18B9FDHFZ",
+     "R160C0FLONFLUI",
+     "R1F33A4EXOJGJH",
+     "R1IC5UU639T0IN",
+     "R1G16LGIQGVUW2"
+    ],
+    "visual": {
+     "type": "bar_chart",
+     "x": "theme",
+     "y": "shared_reviews",
+     "y_unit": "number",
+     "series": [
+      {
+       "name": "shared_reviews",
+       "points": [
+        [
+         "Practical pockets and drawstring",
+         9
+        ],
+        [
+         "Smart, versatile look",
+         8
+        ],
+        [
+         "Good fit and cut",
+         6
+        ],
+        [
+         "Light and breathable",
+         6
+        ],
+        [
+         "Soft fabric",
+         5
+        ],
+        [
+         "Good for in-between seasons",
+         4
+        ]
+       ]
+      }
+     ],
+     "labels": [
+      [
+       "9",
+       "8",
+       "6",
+       "6",
+       "5",
+       "4"
+      ]
+     ],
+     "total_rows": 11,
+     "cut": "Top 6 of 11"
+    },
+    "page": "strengths"
+   },
+   {
+    "type": "insight",
+    "text": "Practical pockets are a strength specific to the chinos.",
+    "numbers": [],
+    "review_ids": [
+     "R387MD2PZOEARS",
+     "R3U7SUDG8IOM19",
+     "R3I38K3P82CTB4",
+     "R3DC5MD90J7X92",
+     "RVKY9B7LXIG2A",
+     "R36DFG9FTCKVPG"
+    ],
+    "visual": {
+     "type": "stat",
+     "value": "11",
+     "covers": "theme = Practical pockets and drawstring; theme = Practical pockets and drawstring",
+     "meaning": "number of reviews that mention Practical pockets and drawstring",
+     "sentence": "11 reviews mention Practical pockets and drawstring"
+    },
+    "page": "strengths"
+   },
+   {
+    "type": "insight",
+    "text": "Polo buyers who praise the light fabric tend to rate highly.",
+    "numbers": [],
+    "review_ids": [
+     "RKHTLQ94I0FQE",
+     "R2SRO18B9FDHFZ",
+     "R1IC5UU639T0IN",
+     "R1G16LGIQGVUW2",
+     "R1RAA84U0AVS3Y",
+     "RY7ZSZ9O92S65"
+    ],
+    "visual": {
+     "type": "pie_chart",
+     "x": "rating",
+     "y": "reviews",
+     "slices": [
+      {
+       "label": "5",
+       "value": 3,
+       "share": "30%"
+      },
+      {
+       "label": "4",
+       "value": 5,
+       "share": "50%"
+      },
+      {
+       "label": "3",
+       "value": 2,
+       "share": "20%"
+      },
+      {
+       "label": "2",
+       "value": 0,
+       "share": "0%"
+      },
+      {
+       "label": "1",
+       "value": 0,
+       "share": "0%"
+      }
+     ],
+     "total": 10,
+     "caption": "Each slice is a share of the total (10 reviews)."
+    },
+    "page": "strengths"
+   },
+   {
+    "type": "pattern",
+    "theme": "Shiny, plastic-looking material",
+    "group": "Long-sleeve polo (golf/tennis) reviews",
+    "text": "The shiny finish is the polo's most distinctive complaint.",
+    "numbers": [],
+    "grade": "strong",
+    "comparison": "\"Shiny, plastic-looking material\" is 8.3× more common in Long-sleeve polo (golf/tennis) reviews",
+    "detail": "26% of Long-sleeve polo (golf/tennis) reviews vs 3% of other reviews",
+    "lift": "8.3× more common",
+    "chance": "unlikely to be chance",
+    "support": 13,
+    "review_ids": [
+     "R15QVCSCDAYSFR",
+     "R160C0FLONFLUI",
+     "R28YMMR4WXWTWE",
+     "R2GUOILIO4WVQN",
+     "R2SRO18B9FDHFZ",
+     "R37FIMO3ZTCW5V",
+     "R38XREAE4SFT42",
+     "R3A9F5ONTZRUPQ",
+     "R9LSZPORNXZCN",
+     "RSALA2O9156EI",
+     "RVA98SYO0K816",
+     "RVBBQ4MQAFB3I",
+     "RY7ZSZ9O92S65"
+    ],
+    "quotes": [
+     {
+      "review_id": "R15QVCSCDAYSFR",
+      "quote": "Thin and synthetic",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R160C0FLONFLUI",
+      "quote": "Even though the shirt is plastic through and through, looks like it (it's quite",
+      "resolved_by_vote": false
+     }
+    ],
+    "page": "patterns"
+   },
+   {
+    "type": "pattern",
+    "theme": "Practical pockets and drawstring",
+    "group": "Cargo jogger chinos reviews",
+    "text": "Pockets are a key strength to preserve for the chinos.",
+    "numbers": [],
+    "grade": "strong",
+    "comparison": "\"Practical pockets and drawstring\" is only mentioned in Cargo jogger chinos reviews",
+    "detail": "34% of Cargo jogger chinos reviews vs 0% of other reviews",
+    "lift": "only seen in this group",
+    "chance": "unlikely to be chance",
+    "support": 11,
+    "review_ids": [
+     "R13GK31VAV3HKE",
+     "R15XNJNSGX806",
+     "R1XPA2AYG9EZEK",
+     "R36DFG9FTCKVPG",
+     "R37Z9IXBTZXCSH",
+     "R387MD2PZOEARS",
+     "R3DC5MD90J7X92",
+     "R3I38K3P82CTB4",
+     "R3OJQ5Z8L13AER",
+     "R3U7SUDG8IOM19",
+     "RVKY9B7LXIG2A"
+    ],
+    "quotes": [
+     {
+      "review_id": "R13GK31VAV3HKE",
+      "quote": "likes is the various flap pockets, ideal for outdoor activities like hiking, at a",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R15XNJNSGX806",
+      "quote": "The jogger design with cargo pockets is practical and gives a casual style that",
+      "resolved_by_vote": false
+     }
+    ],
+    "page": "patterns"
+   },
+   {
+    "type": "pattern",
+    "theme": "Good fit and cut",
+    "group": "reviews mentioning Comfortable to wear",
+    "text": "Fit and comfort are usually praised together.",
+    "numbers": [],
+    "grade": "strong",
+    "comparison": "\"Good fit and cut\" is 3.7× more common in reviews mentioning Comfortable to wear",
+    "detail": "30% of reviews mentioning Comfortable to wear vs 8% of other reviews",
+    "lift": "3.7× more common",
+    "chance": "unlikely to be chance",
+    "support": 6,
+    "review_ids": [
+     "R1F33A4EXOJGJH",
+     "R1G16LGIQGVUW2",
+     "R2MIMB2AVDS8AC",
+     "R37FIMO3ZTCW5V",
+     "R37Z9IXBTZXCSH",
+     "RVKY9B7LXIG2A"
+    ],
+    "quotes": [
+     {
+      "review_id": "R1F33A4EXOJGJH",
+      "quote": "Good cut",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R1G16LGIQGVUW2",
+      "quote": "The fabric feels soft, and the fit is just right",
+      "resolved_by_vote": false
+     }
+    ],
+    "page": "patterns"
+   },
+   {
+    "type": "pattern",
+    "theme": "Poor overall quality",
+    "group": "1–2 star reviews",
+    "text": "Low ratings reflect overall quality rather than a single defect.",
+    "numbers": [],
+    "grade": "strong",
+    "comparison": "\"Poor overall quality\" is 5.4× more common in 1–2 star reviews",
+    "detail": "30% of 1–2 star reviews vs 5% of other reviews",
+    "lift": "5.4× more common",
+    "chance": "unlikely to be chance",
+    "support": 8,
+    "review_ids": [
+     "R1AEF3BISPY4X3",
+     "R2CEFUPHRRZNAP",
+     "R2F2JREV8216RP",
+     "R38H72OQARW4CM",
+     "R3C1OOEN03EB1B",
+     "R3IC0PO0L41MFR",
+     "R8WJTI73ISHF4",
+     "RX421E63BZNDK"
+    ],
+    "quotes": [
+     {
+      "review_id": "R1AEF3BISPY4X3",
+      "quote": "It's a Temu product",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R2CEFUPHRRZNAP",
+      "quote": "Very poor quality",
+      "resolved_by_vote": false
+     }
+    ],
+    "page": "patterns"
+   },
+   {
+    "type": "pattern",
+    "theme": "Light and breathable",
+    "group": "Long-sleeve polo (golf/tennis) reviews",
+    "text": "Opinions on the polo's thin fabric are split between cheap and breathable.",
+    "numbers": [],
+    "grade": "possible",
+    "comparison": "\"Light and breathable\" is 3.2× more common in Long-sleeve polo (golf/tennis) reviews",
+    "detail": "20% of Long-sleeve polo (golf/tennis) reviews vs 6% of other reviews",
+    "lift": "3.2× more common",
+    "chance": "could be chance",
+    "support": 10,
+    "review_ids": [
+     "R1G16LGIQGVUW2",
+     "R1IC5UU639T0IN",
+     "R1RAA84U0AVS3Y",
+     "R1RL5RMNAXXIMC",
+     "R1UJO0PQ25TOT2",
+     "R2H8SAS6534KTQ",
+     "R2SRO18B9FDHFZ",
+     "RKHTLQ94I0FQE",
+     "RVZ2LRPP4V3LT",
+     "RY7ZSZ9O92S65"
+    ],
+    "quotes": [
+     {
+      "review_id": "R1G16LGIQGVUW2",
+      "quote": "polo shirt is really comfy and breathable, perfect for work or just hanging out",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R1IC5UU639T0IN",
+      "quote": "The fabric is lightweight and breathable, making it comfortable to wear all day whether",
+      "resolved_by_vote": false
+     }
+    ],
+    "page": "patterns"
+   },
+   {
+    "type": "pattern",
+    "theme": "Comfortable to wear",
+    "group": "4–5 star reviews",
+    "text": "Comfort is the clearest sign of a happy review.",
+    "numbers": [],
+    "grade": "strong",
+    "comparison": "\"Comfortable to wear\" is 4.2× more common in 4–5 star reviews",
+    "detail": "44% of 4–5 star reviews vs 10% of other reviews",
+    "lift": "4.2× more common",
+    "chance": "unlikely to be chance",
+    "support": 15,
+    "review_ids": [
+     "R13GK31VAV3HKE",
+     "R15XNJNSGX806",
+     "R1G16LGIQGVUW2",
+     "R1IC5UU639T0IN",
+     "R1UJO0PQ25TOT2",
+     "R1W7QJZH2SG62I",
+     "R1XPA2AYG9EZEK",
+     "R2MIMB2AVDS8AC",
+     "R36DFG9FTCKVPG",
+     "R37FIMO3ZTCW5V",
+     "R37Z9IXBTZXCSH",
+     "R3DC5MD90J7X92",
+     "R3I38K3P82CTB4",
+     "R3U7SUDG8IOM19",
+     "RVKY9B7LXIG2A"
+    ],
+    "quotes": [
+     {
+      "review_id": "R13GK31VAV3HKE",
+      "quote": "stand out for their design and functionality, and how comfortable and light they are",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R15XNJNSGX806",
+      "quote": "The cotton fabric is comfortable and breathable, ideal for wearing for hours",
+      "resolved_by_vote": false
+     }
+    ],
+    "page": "patterns"
+   },
+   {
+    "type": "insight",
+    "text": "The shiny finish is almost exclusively a polo complaint.",
+    "numbers": [],
+    "review_ids": [
+     "RVBBQ4MQAFB3I",
+     "R3A9F5ONTZRUPQ",
+     "R28YMMR4WXWTWE",
+     "R9LSZPORNXZCN",
+     "R2GUOILIO4WVQN",
+     "R2SRO18B9FDHFZ"
+    ],
+    "visual": {
+     "type": "stat",
+     "value": "13",
+     "covers": "theme = Shiny, plastic-looking material; group = {'kind': 'product', 'value': 'Long-sleeve polo (golf/tennis)'}",
+     "meaning": "number of Long-sleeve polo (golf/tennis) reviews that mention Shiny, plastic-looking material",
+     "sentence": "Number of Long-sleeve polo (golf/tennis) reviews that mention Shiny, plastic-looking material: 13"
+    },
+    "page": "patterns"
+   },
+   {
+    "type": "action",
+    "title": "Run a quality review with the supplier",
+    "text": "Audit materials and finishing on both products, starting with the issues raised in the lowest-rated reviews.",
+    "numbers": [],
+    "addresses": [
+     {
+      "theme": "Poor overall quality",
+      "kind": "problem",
+      "rank": 1
+     }
+    ],
+    "review_ids": [
+     "R38H72OQARW4CM",
+     "R2F2JREV8216RP",
+     "R3IC0PO0L41MFR"
+    ],
+    "quotes": [
+     {
+      "review_id": "R38H72OQARW4CM",
+      "theme": "Poor overall quality",
+      "quote": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R2F2JREV8216RP",
+      "theme": "Poor overall quality",
+      "quote": "Rather poor quality",
+      "resolved_by_vote": false
+     }
+    ],
+    "details": "Share the lowest-rated reviews with the supplier and agree on checks for fabric weight, stitching and finish before the next production run. Then follow whether mentions of poor quality fall in the months after.",
+    "visual": {
+     "type": "stat",
+     "value": "1.6",
+     "covers": "theme = Poor overall quality; theme = Poor overall quality",
+     "meaning": "average rating of reviews that mention Poor overall quality",
+     "sentence": "Reviews that mention Poor overall quality average 1.6 stars"
+    },
+    "page": "actions",
+    "priority": 1
+   },
+   {
+    "type": "action",
+    "title": "Check the recent chinos batch for weak seams",
+    "text": "Ask the supplier about seam strength in recent batches; tears appear after a few wears.",
+    "numbers": [],
+    "addresses": [
+     {
+      "theme": "Fabric wears out or tears",
+      "kind": "problem",
+      "rank": 2
+     }
+    ],
+    "review_ids": [
+     "R38H72OQARW4CM",
+     "RPVN0CCXHXYAW",
+     "R6869XRB3KDUN"
+    ],
+    "quotes": [
+     {
+      "review_id": "R38H72OQARW4CM",
+      "theme": "Fabric wears out or tears",
+      "quote": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "RPVN0CCXHXYAW",
+      "theme": "Fabric wears out or tears",
+      "quote": "the fabric on the back starts to break down after just a few days",
+      "resolved_by_vote": false
+     }
+    ],
+    "details": "Ask the supplier for seam-strength results for the batches sold since spring and compare them with earlier ones. If they differ, reinforce the seams at the stress points customers describe.",
+    "visual": {
+     "type": "line_chart",
+     "x": "month",
+     "y": "reviews",
+     "y_unit": "number",
+     "series": [
+      {
+       "name": "Cargo jogger chinos",
+       "points": [
+        [
+         "2026-04",
+         0
+        ],
+        [
+         "2026-05",
+         0
+        ],
+        [
+         "2026-06",
+         0
+        ],
+        [
+         "2026-07",
+         0
+        ],
+        [
+         "2026-08",
+         0
+        ],
+        [
+         "2026-09",
+         1
+        ],
+        [
+         "2026-10",
+         1
+        ]
+       ]
+      },
+      {
+       "name": "Long-sleeve polo (golf/tennis)",
+       "points": [
+        [
+         "2026-04",
+         1
+        ],
+        [
+         "2026-05",
+         0
+        ],
+        [
+         "2026-06",
+         0
+        ],
+        [
+         "2026-07",
+         0
+        ],
+        [
+         "2026-08",
+         1
+        ],
+        [
+         "2026-09",
+         0
+        ],
+        [
+         "2026-10",
+         0
+        ]
+       ]
+      }
+     ],
+     "labels": [
+      [
+       "0",
+       "0",
+       "0",
+       "0",
+       "0",
+       "1",
+       "1"
+      ],
+      [
+       "1",
+       "0",
+       "0",
+       "0",
+       "1",
+       "0",
+       "0"
+      ]
+     ],
+     "total_rows": 4
+    },
+    "page": "actions",
+    "priority": 2
+   },
+   {
+    "type": "action",
+    "title": "Add close-up photos of the fabric",
+    "text": "Show the fabric's texture and finish up close, so customers know what to expect.",
+    "numbers": [],
+    "addresses": [
+     {
+      "theme": "Looks different from the photos",
+      "kind": "problem",
+      "rank": 3
+     },
+     {
+      "theme": "Shiny, plastic-looking material",
+      "kind": "problem",
+      "rank": 8
+     }
+    ],
+    "review_ids": [
+     "R2U5SMVARCB1Q0",
+     "R9LSZPORNXZCN",
+     "R2FNK4E712JEY5"
+    ],
+    "quotes": [
+     {
+      "review_id": "R2U5SMVARCB1Q0",
+      "theme": "Looks different from the photos",
+      "quote": "In the pictures the polo looked very classy, as if you could wear it",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R9LSZPORNXZCN",
+      "theme": "Looks different from the photos",
+      "quote": "was, in my opinion, appealing on the photo, the actual quality was mediocre at",
+      "resolved_by_vote": false
+     }
+    ],
+    "details": "Add a close-up image of the fabric and a short note on its weight and finish to each listing, so customers can judge the texture before they buy.",
+    "visual": {
+     "type": "stat",
+     "value": "5",
+     "covers": "theme = Looks different from the photos; theme = Looks different from the photos",
+     "meaning": "number of reviews that mention Looks different from the photos",
+     "sentence": "5 reviews mention Looks different from the photos"
+    },
+    "page": "actions",
+    "priority": 3
+   },
+   {
+    "type": "action",
+    "title": "Upgrade the polo fabric",
+    "text": "Test a matte, heavier knit for the polo and drop the shiny finish customers call plastic.",
+    "numbers": [],
+    "addresses": [
+     {
+      "theme": "Shiny, plastic-looking material",
+      "kind": "problem",
+      "rank": 8
+     },
+     {
+      "theme": "Thin, cheap-feeling fabric",
+      "kind": "problem",
+      "rank": 12
+     }
+    ],
+    "review_ids": [
+     "R1SEZBE0292HBG",
+     "R2U5SMVARCB1Q0",
+     "RVBBQ4MQAFB3I",
+     "R3A9F5ONTZRUPQ"
+    ],
+    "quotes": [
+     {
+      "review_id": "R1SEZBE0292HBG",
+      "theme": "Thin, cheap-feeling fabric",
+      "quote": "Wafer-thin fabric",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R2U5SMVARCB1Q0",
+      "theme": "Thin, cheap-feeling fabric",
+      "quote": "The fabric feels cheap, very thin, reminiscent of a plastic bag",
+      "resolved_by_vote": false
+     }
+    ],
+    "details": "Request samples of a matte, slightly heavier knit and test them with a small group of customers, while keeping the breathability that buyers already value.",
+    "visual": {
+     "type": "pie_chart",
+     "x": "rating",
+     "y": "reviews",
+     "slices": [
+      {
+       "label": "5",
+       "value": 5,
+       "share": "10%"
+      },
+      {
+       "label": "4",
+       "value": 14,
+       "share": "28%"
+      },
+      {
+       "label": "3",
+       "value": 18,
+       "share": "36%"
+      },
+      {
+       "label": "2",
+       "value": 6,
+       "share": "12%"
+      },
+      {
+       "label": "1",
+       "value": 7,
+       "share": "14%"
+      }
+     ],
+     "total": 50,
+     "caption": "Each slice is a share of the total (50 reviews)."
+    },
+    "page": "actions",
+    "priority": 4
+   },
+   {
+    "type": "action",
+    "title": "Clarify the size guide",
+    "text": "Add body measurements and a 'runs small, size up' note to the listing.",
+    "numbers": [],
+    "addresses": [
+     {
+      "theme": "Sizing runs small or inconsistent",
+      "kind": "problem",
+      "rank": 10
+     }
+    ],
+    "review_ids": [
+     "RR2OACQ4VAKZV",
+     "R1VFJXDLPA2M5S",
+     "R38XREAE4SFT42"
+    ],
+    "quotes": [
+     {
+      "review_id": "RR2OACQ4VAKZV",
+      "theme": "Sizing runs small or inconsistent",
+      "quote": "Too small",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R1VFJXDLPA2M5S",
+      "theme": "Sizing runs small or inconsistent",
+      "quote": "Runs very small and unfortunately the fabric doesn't suit me",
+      "resolved_by_vote": false
+     }
+    ],
+    "details": "Add chest and waist measurements for every size, note clearly when a model runs small, and place the size guide next to the size selector.",
+    "visual": null,
+    "page": "actions",
+    "priority": 5
+   },
+   {
+    "type": "action",
+    "title": "Lead the listing with comfort and pockets",
+    "text": "Put comfort and the practical pockets in the first lines of the listing and the main image.",
+    "numbers": [],
+    "addresses": [
+     {
+      "theme": "Comfortable to wear",
+      "kind": "strength",
+      "rank": 1
+     },
+     {
+      "theme": "Practical pockets and drawstring",
+      "kind": "strength",
+      "rank": 3
+     }
+    ],
+    "review_ids": [
+     "RKHTLQ94I0FQE",
+     "R2SRO18B9FDHFZ",
+     "R387MD2PZOEARS",
+     "R3U7SUDG8IOM19"
+    ],
+    "quotes": [
+     {
+      "review_id": "RKHTLQ94I0FQE",
+      "theme": "Comfortable to wear",
+      "quote": "light and comfortable even on warmer days",
+      "resolved_by_vote": false
+     },
+     {
+      "review_id": "R2SRO18B9FDHFZ",
+      "theme": "Comfortable to wear",
+      "quote": "and design of the polo are fine, and the stretchy fabric gives some comfort",
+      "resolved_by_vote": false
+     }
+    ],
+    "details": "Mention comfort and the practical pockets in the first lines of the listing and show the pockets in the main photo: they are among the strengths customers mention most.",
+    "visual": {
+     "type": "stat",
+     "value": "20",
+     "covers": "theme = Comfortable to wear; theme = Comfortable to wear",
+     "meaning": "number of reviews that mention Comfortable to wear",
+     "sentence": "20 reviews mention Comfortable to wear"
+    },
+    "page": "actions",
+    "priority": 6
+   }
+  ],
+  "patterns": [
+   {
+    "block": 14,
+    "theme": "Comfortable to wear",
+    "group": "4–5 star reviews",
+    "grade": "strong",
+    "support": 15
+   },
+   {
+    "block": 9,
+    "theme": "Shiny, plastic-looking material",
+    "group": "Long-sleeve polo (golf/tennis) reviews",
+    "grade": "strong",
+    "support": 13
+   },
+   {
+    "block": 10,
+    "theme": "Practical pockets and drawstring",
+    "group": "Cargo jogger chinos reviews",
+    "grade": "strong",
+    "support": 11
+   },
+   {
+    "block": 12,
+    "theme": "Poor overall quality",
+    "group": "1–2 star reviews",
+    "grade": "strong",
+    "support": 8
+   },
+   {
+    "block": 11,
+    "theme": "Good fit and cut",
+    "group": "reviews mentioning Comfortable to wear",
+    "grade": "strong",
+    "support": 6
+   },
+   {
+    "block": 13,
+    "theme": "Light and breathable",
+    "group": "Long-sleeve polo (golf/tennis) reviews",
+    "grade": "possible",
+    "support": 10
+   }
+  ],
+  "ranking": {
+   "problems": [
+    {
+     "rank": 1,
+     "theme": "Poor overall quality",
+     "kind": "problem",
+     "review_count": 11,
+     "share": "13%",
+     "average_rating": "1.6",
+     "review_ids": [
+      "R1AEF3BISPY4X3",
+      "R1D3LCLJ2QYBSX",
+      "R28YMMR4WXWTWE",
+      "R2CEFUPHRRZNAP",
+      "R2F2JREV8216RP",
+      "R38H72OQARW4CM",
+      "R3C1OOEN03EB1B",
+      "R3IC0PO0L41MFR",
+      "R8WJTI73ISHF4",
+      "R9LSZPORNXZCN",
+      "RX421E63BZNDK"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1AEF3BISPY4X3",
+       "quote": "It's a Temu product",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1D3LCLJ2QYBSX",
+       "quote": "The problem is the low-quality twill fabric that everything sticks to, so instead of",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.6★ lower than the others",
+     "impact": "−1.6★",
+     "others_average": "3.3"
+    },
+    {
+     "rank": 2,
+     "theme": "Fabric wears out or tears",
+     "kind": "problem",
+     "review_count": 4,
+     "share": "5%",
+     "average_rating": "1.2",
+     "review_ids": [
+      "R1NG4QZMSVCUVB",
+      "R38H72OQARW4CM",
+      "R6869XRB3KDUN",
+      "RPVN0CCXHXYAW"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1NG4QZMSVCUVB",
+       "quote": "They've already split",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R38H72OQARW4CM",
+       "quote": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.9★ lower than the others",
+     "impact": "−1.9★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 3,
+     "theme": "Looks different from the photos",
+     "kind": "problem",
+     "review_count": 5,
+     "share": "6%",
+     "average_rating": "2.4",
+     "review_ids": [
+      "R2FNK4E712JEY5",
+      "R2U5SMVARCB1Q0",
+      "R3C1OOEN03EB1B",
+      "R9LSZPORNXZCN",
+      "RV5XHKPPHDBWG"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R2FNK4E712JEY5",
+       "quote": "It looks higher quality in the pictures than in reality",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R2U5SMVARCB1Q0",
+       "quote": "In the pictures the polo looked very classy, as if you could wear it",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 0.7★ lower than the others",
+     "impact": "−0.7★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 4,
+     "theme": "Colour fades or attracts lint",
+     "kind": "problem",
+     "review_count": 2,
+     "share": "2%",
+     "average_rating": "2.0",
+     "review_ids": [
+      "R1D3LCLJ2QYBSX",
+      "RU5C23WSNH5ES"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1D3LCLJ2QYBSX",
+       "quote": "that everything sticks to, so instead of staying black they're forever covered in lint",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "RU5C23WSNH5ES",
+       "quote": "took on a reddish tone that won't come out, which isn't normal",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.1★ lower than the others",
+     "impact": "−1.1★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 5,
+     "theme": "Smells when you sweat",
+     "kind": "problem",
+     "review_count": 2,
+     "share": "2%",
+     "average_rating": "2.0",
+     "review_ids": [
+      "R21BU7YDF55JCG",
+      "R38H72OQARW4CM"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R21BU7YDF55JCG",
+       "quote": "best, and on a warmer day when you sweat more, unpleasant odours soon appear",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R38H72OQARW4CM",
+       "quote": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.1★ lower than the others",
+     "impact": "−1.1★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 6,
+     "theme": "Uncomfortable to wear",
+     "kind": "problem",
+     "review_count": 2,
+     "share": "2%",
+     "average_rating": "2.0",
+     "review_ids": [
+      "R2FNK4E712JEY5",
+      "R2Y4HS5078K9NA"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R2FNK4E712JEY5",
+       "quote": "I don't find it very pleasant on the skin",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R2Y4HS5078K9NA",
+       "quote": "Super uncomfortable",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.1★ lower than the others",
+     "impact": "−1.1★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 7,
+     "theme": "Packaging looks cheap",
+     "kind": "problem",
+     "review_count": 1,
+     "share": "1%",
+     "average_rating": "1.0",
+     "review_ids": [
+      "R3THIXUQWR33ER"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R3THIXUQWR33ER",
+       "quote": "It was also sent in a clear plastic bag anyone could open",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 2.1★ lower than the others",
+     "impact": "−2.1★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 8,
+     "theme": "Shiny, plastic-looking material",
+     "kind": "problem",
+     "review_count": 14,
+     "share": "17%",
+     "average_rating": "2.9",
+     "review_ids": [
+      "R15QVCSCDAYSFR",
+      "R160C0FLONFLUI",
+      "R26L9PURLS0AXG",
+      "R28YMMR4WXWTWE",
+      "R2GUOILIO4WVQN",
+      "R2SRO18B9FDHFZ",
+      "R37FIMO3ZTCW5V",
+      "R38XREAE4SFT42",
+      "R3A9F5ONTZRUPQ",
+      "R9LSZPORNXZCN",
+      "RSALA2O9156EI",
+      "RVA98SYO0K816",
+      "RVBBQ4MQAFB3I",
+      "RY7ZSZ9O92S65"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R15QVCSCDAYSFR",
+       "quote": "Thin and synthetic",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R160C0FLONFLUI",
+       "quote": "Even though the shirt is plastic through and through, looks like it (it's quite",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 0.1★ lower than the others",
+     "impact": "−0.1★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 9,
+     "theme": "Not the fabric expected",
+     "kind": "problem",
+     "review_count": 2,
+     "share": "2%",
+     "average_rating": "2.5",
+     "review_ids": [
+      "R17GCXMKHQ1B8K",
+      "R22NF2EPLCSFNP"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R17GCXMKHQ1B8K",
+       "quote": "I hadn't read the fabric type properly, but I'm allergic and never wore it",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R22NF2EPLCSFNP",
+       "quote": "We wanted a cotton polo and this isn't one, so we had to return",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 0.6★ lower than the others",
+     "impact": "−0.6★",
+     "others_average": "3.1"
+    },
+    {
+     "rank": 10,
+     "theme": "Sizing runs small or inconsistent",
+     "kind": "problem",
+     "review_count": 12,
+     "share": "15%",
+     "average_rating": "3.1",
+     "review_ids": [
+      "R15QVCSCDAYSFR",
+      "R1F8F4H0D4F2GZ",
+      "R1G16LGIQGVUW2",
+      "R1IC5UU639T0IN",
+      "R1JTYTFEERXYI6",
+      "R1RAA84U0AVS3Y",
+      "R1VFJXDLPA2M5S",
+      "R1W7QJZH2SG62I",
+      "R24ZUOZZ0C6J55",
+      "R387MD2PZOEARS",
+      "R38XREAE4SFT42",
+      "RR2OACQ4VAKZV"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R15QVCSCDAYSFR",
+       "quote": "The larger size seems a bit short",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1F8F4H0D4F2GZ",
+       "quote": "An XXL being too tight for me has never happened before",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "mentioned, but not linked to lower ratings",
+     "impact": "",
+     "others_average": "3.0"
+    },
+    {
+     "rank": 11,
+     "theme": "Looks sporty, not smart",
+     "kind": "problem",
+     "review_count": 4,
+     "share": "5%",
+     "average_rating": "3.2",
+     "review_ids": [
+      "R2FNK4E712JEY5",
+      "R2TUPXDSVYT230",
+      "R2U5SMVARCB1Q0",
+      "R2ZM1MXB5EZY5C"
+     ],
+     "main": true,
+     "resolved_by_vote": 1,
+     "quotes": [
+      {
+       "review_id": "R2FNK4E712JEY5",
+       "quote": "The shirt feels like a sports shirt, not a casual shirt",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R2TUPXDSVYT230",
+       "quote": "they look like beach or sports T-shirts, but with long sleeves",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "mentioned, but not linked to lower ratings",
+     "impact": "",
+     "others_average": "3.0"
+    },
+    {
+     "rank": 12,
+     "theme": "Thin, cheap-feeling fabric",
+     "kind": "problem",
+     "review_count": 16,
+     "share": "20%",
+     "average_rating": "3.2",
+     "review_ids": [
+      "R15QVCSCDAYSFR",
+      "R1HR3L1AL9MMXT",
+      "R1SEZBE0292HBG",
+      "R26L9PURLS0AXG",
+      "R28YMMR4WXWTWE",
+      "R2SRO18B9FDHFZ",
+      "R2U5SMVARCB1Q0",
+      "R2ZKHDMZ5CTFDG",
+      "R2ZM1MXB5EZY5C",
+      "R37FIMO3ZTCW5V",
+      "R37Z9IXBTZXCSH",
+      "R3AG7L0HKY6OA3",
+      "R3C1OOEN03EB1B",
+      "RHEMHVKW1QQ5V",
+      "RPANTYHW9IXNX",
+      "RVZ2LRPP4V3LT"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R15QVCSCDAYSFR",
+       "quote": "Thin and synthetic",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1HR3L1AL9MMXT",
+       "quote": "In fact it feels cheap and shines like functional or sportswear, which doesn't really",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "mentioned, but not linked to lower ratings",
+     "impact": "",
+     "others_average": "3.0"
+    }
+   ],
+   "strengths": [
+    {
+     "rank": 1,
+     "theme": "Comfortable to wear",
+     "kind": "strength",
+     "review_count": 20,
+     "share": "24%",
+     "average_rating": "4.1",
+     "review_ids": [
+      "R13GK31VAV3HKE",
+      "R15XNJNSGX806",
+      "R160C0FLONFLUI",
+      "R1F33A4EXOJGJH",
+      "R1G16LGIQGVUW2",
+      "R1IC5UU639T0IN",
+      "R1UJO0PQ25TOT2",
+      "R1W7QJZH2SG62I",
+      "R1XPA2AYG9EZEK",
+      "R2MIMB2AVDS8AC",
+      "R2SRO18B9FDHFZ",
+      "R36DFG9FTCKVPG",
+      "R37FIMO3ZTCW5V",
+      "R37Z9IXBTZXCSH",
+      "R3DC5MD90J7X92",
+      "R3I38K3P82CTB4",
+      "R3U7SUDG8IOM19",
+      "RKHTLQ94I0FQE",
+      "RV5XHKPPHDBWG",
+      "RVKY9B7LXIG2A"
+     ],
+     "main": true,
+     "resolved_by_vote": 1,
+     "quotes": [
+      {
+       "review_id": "R13GK31VAV3HKE",
+       "quote": "stand out for their design and functionality, and how comfortable and light they are",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R15XNJNSGX806",
+       "quote": "The cotton fabric is comfortable and breathable, ideal for wearing for hours",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.4★ higher than the others",
+     "impact": "+1.4★",
+     "others_average": "2.7"
+    },
+    {
+     "rank": 2,
+     "theme": "Smart, versatile look",
+     "kind": "strength",
+     "review_count": 14,
+     "share": "17%",
+     "average_rating": "4.4",
+     "review_ids": [
+      "R1G16LGIQGVUW2",
+      "R1IC5UU639T0IN",
+      "R1UJO0PQ25TOT2",
+      "R1W7QJZH2SG62I",
+      "R2H8SAS6534KTQ",
+      "R2ZM1MXB5EZY5C",
+      "R36DFG9FTCKVPG",
+      "R37Z9IXBTZXCSH",
+      "R3AG7L0HKY6OA3",
+      "R3U7SUDG8IOM19",
+      "RVA98SYO0K816",
+      "RVKY9B7LXIG2A",
+      "RVZ2LRPP4V3LT",
+      "RY7ZSZ9O92S65"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1G16LGIQGVUW2",
+       "quote": "I like the button-down style because it looks neat and put-together",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1IC5UU639T0IN",
+       "quote": "than a medium but still looks neat, and the buttons give it a nice,",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.7★ higher than the others",
+     "impact": "+1.7★",
+     "others_average": "2.8"
+    },
+    {
+     "rank": 3,
+     "theme": "Practical pockets and drawstring",
+     "kind": "strength",
+     "review_count": 11,
+     "share": "13%",
+     "average_rating": "4.6",
+     "review_ids": [
+      "R13GK31VAV3HKE",
+      "R15XNJNSGX806",
+      "R1XPA2AYG9EZEK",
+      "R36DFG9FTCKVPG",
+      "R37Z9IXBTZXCSH",
+      "R387MD2PZOEARS",
+      "R3DC5MD90J7X92",
+      "R3I38K3P82CTB4",
+      "R3OJQ5Z8L13AER",
+      "R3U7SUDG8IOM19",
+      "RVKY9B7LXIG2A"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R13GK31VAV3HKE",
+       "quote": "likes is the various flap pockets, ideal for outdoor activities like hiking, at a",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R15XNJNSGX806",
+       "quote": "The jogger design with cargo pockets is practical and gives a casual style that",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.8★ higher than the others",
+     "impact": "+1.8★",
+     "others_average": "2.8"
+    },
+    {
+     "rank": 4,
+     "theme": "Good fit and cut",
+     "kind": "strength",
+     "review_count": 11,
+     "share": "13%",
+     "average_rating": "4.4",
+     "review_ids": [
+      "R1F33A4EXOJGJH",
+      "R1G16LGIQGVUW2",
+      "R2MIMB2AVDS8AC",
+      "R2ZM1MXB5EZY5C",
+      "R37FIMO3ZTCW5V",
+      "R37Z9IXBTZXCSH",
+      "R3AG7L0HKY6OA3",
+      "RSALA2O9156EI",
+      "RVKY9B7LXIG2A",
+      "RVZ2LRPP4V3LT",
+      "RY7ZSZ9O92S65"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1F33A4EXOJGJH",
+       "quote": "Good cut",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1G16LGIQGVUW2",
+       "quote": "The fabric feels soft, and the fit is just right",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.5★ higher than the others",
+     "impact": "+1.5★",
+     "others_average": "2.8"
+    },
+    {
+     "rank": 5,
+     "theme": "Light and breathable",
+     "kind": "strength",
+     "review_count": 12,
+     "share": "15%",
+     "average_rating": "4.2",
+     "review_ids": [
+      "R15XNJNSGX806",
+      "R1G16LGIQGVUW2",
+      "R1IC5UU639T0IN",
+      "R1RAA84U0AVS3Y",
+      "R1RL5RMNAXXIMC",
+      "R1UJO0PQ25TOT2",
+      "R2H8SAS6534KTQ",
+      "R2SRO18B9FDHFZ",
+      "R3OJQ5Z8L13AER",
+      "RKHTLQ94I0FQE",
+      "RVZ2LRPP4V3LT",
+      "RY7ZSZ9O92S65"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R15XNJNSGX806",
+       "quote": "The cotton fabric is comfortable and breathable, ideal for wearing for hours",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1G16LGIQGVUW2",
+       "quote": "polo shirt is really comfy and breathable, perfect for work or just hanging out",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.4★ higher than the others",
+     "impact": "+1.4★",
+     "others_average": "2.8"
+    },
+    {
+     "rank": 6,
+     "theme": "Soft fabric",
+     "kind": "strength",
+     "review_count": 10,
+     "share": "12%",
+     "average_rating": "4.3",
+     "review_ids": [
+      "R1G16LGIQGVUW2",
+      "R1JTYTFEERXYI6",
+      "R1UJO0PQ25TOT2",
+      "R2GUOILIO4WVQN",
+      "R2H8SAS6534KTQ",
+      "R36DFG9FTCKVPG",
+      "R3I38K3P82CTB4",
+      "R3U7SUDG8IOM19",
+      "RSALA2O9156EI",
+      "RVZ2LRPP4V3LT"
+     ],
+     "main": true,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1G16LGIQGVUW2",
+       "quote": "The fabric feels soft, and the fit is just right",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1JTYTFEERXYI6",
+       "quote": "The fabric feels soft and high quality, is pleasant on the skin and still",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.4★ higher than the others",
+     "impact": "+1.4★",
+     "others_average": "2.9"
+    },
+    {
+     "rank": 7,
+     "theme": "Good for in-between seasons",
+     "kind": "strength",
+     "review_count": 8,
+     "share": "10%",
+     "average_rating": "4.1",
+     "review_ids": [
+      "R160C0FLONFLUI",
+      "R1RAA84U0AVS3Y",
+      "R1UJO0PQ25TOT2",
+      "R2H8SAS6534KTQ",
+      "R2MIMB2AVDS8AC",
+      "R3AG7L0HKY6OA3",
+      "R3DC5MD90J7X92",
+      "RY7ZSZ9O92S65"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R160C0FLONFLUI",
+       "quote": "more for the days between scorching summer and cold winter",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1RAA84U0AVS3Y",
+       "quote": "It suits mid-season",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.2★ higher than the others",
+     "impact": "+1.2★",
+     "others_average": "2.9"
+    },
+    {
+     "rank": 8,
+     "theme": "Good workmanship",
+     "kind": "strength",
+     "review_count": 6,
+     "share": "7%",
+     "average_rating": "3.5",
+     "review_ids": [
+      "R1D3LCLJ2QYBSX",
+      "R1F33A4EXOJGJH",
+      "R2FNK4E712JEY5",
+      "R37FIMO3ZTCW5V",
+      "R3DC5MD90J7X92",
+      "RY7ZSZ9O92S65"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1D3LCLJ2QYBSX",
+       "quote": "The pattern fits well and the finishing is good",
+       "resolved_by_vote": false
+      },
+      {
+       "review_id": "R1F33A4EXOJGJH",
+       "quote": "Comfortable, well-made polo",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 0.5★ higher than the others",
+     "impact": "+0.5★",
+     "others_average": "3.0"
+    },
+    {
+     "rank": 9,
+     "theme": "Sun protection",
+     "kind": "strength",
+     "review_count": 1,
+     "share": "1%",
+     "average_rating": "4.0",
+     "review_ids": [
+      "R1YASHGCEFLAD2"
+     ],
+     "main": false,
+     "resolved_by_vote": 0,
+     "quotes": [
+      {
+       "review_id": "R1YASHGCEFLAD2",
+       "quote": "bought this garment for its anti-UV properties and it seems to meet my expectations",
+       "resolved_by_vote": false
+      }
+     ],
+     "impact_text": "its reviews are rated 1.0★ higher than the others",
+     "impact": "+1.0★",
+     "others_average": "3.0"
+    }
+   ]
+  },
+  "flagged": [
+   {
+    "review_id": "RVNKV19RI8I9W",
+    "kind": "strength",
+    "topic": "meets expectations",
+    "quote": "Fine. As expected.",
+    "reason": "voters disagreed",
+    "page": "strengths"
+   },
+   {
+    "review_id": "R2F2JREV8216RP",
+    "kind": "problem",
+    "topic": "stitching came loose",
+    "quote": "the stitching came loose",
+    "reason": "quote not found in the review",
+    "page": "issues"
+   }
+  ],
+  "reviews": {
+   "R13GK31VAV3HKE": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-12",
+    "rating": 5,
+    "comment": "I ordered these for my husband in black, as he likes going to the mountains at weekends, and from what he tells me he loves them. He says they stand out for their design and functionality, and how comfortable and light they are — you can wear them all day. One thing he especially likes is the various flap pockets, ideal for outdoor activities like hiking, at a modest price (around €26 with the coupon). 100% recommended."
+   },
+   "R15QVCSCDAYSFR": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-16",
+    "rating": 3,
+    "comment": "Thin and synthetic. The larger size seems a bit short. Wide enough. Just not long enough."
+   },
+   "R15XNJNSGX806": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-07",
+    "rating": 5,
+    "comment": "A good option for daily use. The cotton fabric is comfortable and breathable, ideal for wearing for hours. The jogger design with cargo pockets is practical and gives a casual style that goes with T-shirts or sweatshirts. The adjustable drawstring waist gives a good fit without a belt. The pockets are roomy and functional for phone, keys and so on without being uncomfortable. I'd rate the quality as medium — fine for regular use, though the fabric may not be as thick as more formal trousers."
+   },
+   "R160C0FLONFLUI": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-10",
+    "rating": 3,
+    "comment": "Even though the shirt is plastic through and through, looks like it (it's quite shiny) and feels like it, it's pleasant to wear. Light and loose, not too warm — more for the days between scorching summer and cold winter. It really is easy-care, though I'm not convinced by the touted breathability: I sweat a bit in it."
+   },
+   "R17GCXMKHQ1B8K": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-08-16",
+    "rating": 2,
+    "comment": "Maybe I hadn't read the fabric type properly, but I'm allergic and never wore it."
+   },
+   "R1AEF3BISPY4X3": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-04-24",
+    "rating": 1,
+    "comment": "It's a Temu product."
+   },
+   "R1D3LCLJ2QYBSX": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-10",
+    "rating": 3,
+    "comment": "The pattern fits well and the finishing is good. The problem is the low-quality twill fabric that everything sticks to, so instead of staying black they're forever covered in lint. Otherwise perfect and the size I chose is just right."
+   },
+   "R1F33A4EXOJGJH": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-16",
+    "rating": 3,
+    "comment": "Comfortable, well-made polo. Good cut."
+   },
+   "R1F8F4H0D4F2GZ": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-03-18",
+    "rating": 2,
+    "comment": "Some manufacturers just have trouble with XL and XXL sizes. An XXL being too tight for me has never happened before."
+   },
+   "R1G16LGIQGVUW2": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-20",
+    "rating": 4,
+    "comment": "This polo shirt is really comfy and breathable, perfect for work or just hanging out. The fabric feels soft, and the fit is just right—not too tight or baggy. I like the button-down style because it looks neat and put-together. The color was slightly different from what I expected, but it still looks good and works well for everyday wear."
+   },
+   "R1HR3L1AL9MMXT": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-14",
+    "rating": 3,
+    "comment": "This review is for the JACKETOWN long-sleeve button-down polo, tested as a Vine Voice. The polo comes in a resealable zip bag. Cut and look are as shown — sporty and surprisingly smart for a polo. Sizes match the size chart, which is worth checking but is a bit hidden in the preview images. I found the fabric very disappointing: from the pictures I expected a matte, typical polo fabric with a pleasant feel. In fact it feels cheap and shines like functional or sportswear, which doesn't really fit the style. Another reviewer summed it up well as 'feels like a PET bottle'. Given that, I find the current price of €27.99 for a cheap-feeling polyester item made in China far too high."
+   },
+   "R1IC5UU639T0IN": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-14",
+    "rating": 4,
+    "comment": "Just to say its quite snug so go for a size up. I am usually a medium but large would have been better. The fabric is lightweight and breathable, making it comfortable to wear all day whether I’m at work or out socialiing The fit is relaxed but was a bit tight at times as it ran smaller than a medium but still looks neat, and the buttons give it a nice, slightly dressy touch. It washes well without shrinking or losing its shape. I like it and it’s a great mix of casual and business style for the price."
+   },
+   "R1JTYTFEERXYI6": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-14",
+    "rating": 5,
+    "comment": "This long-sleeve polo with a classic collar really convinced me. The fabric feels soft and high quality, is pleasant on the skin and still looks solid after several washes — nothing warps or looks washed out. I especially like the button collar, which gives it a slightly more elegant look for the office or leisure. It's neither too tight nor too loose and goes great with jeans or chinos. If you want a simple, timeless yet modern basic, you can't go wrong."
+   },
+   "R1NG4QZMSVCUVB": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-09-16",
+    "rating": 2,
+    "comment": "They've already split — 2 weeks of use!"
+   },
+   "R1RAA84U0AVS3Y": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-09",
+    "rating": 4,
+    "comment": "The plain black polo has long sleeves and a collar with 3 buttons. Made of polyester, it's light and airy, and a little elastane gives it some stretch. It suits mid-season. The cut is straight, and size L is a bit big for me even though it's my usual size. Same for the sleeves."
+   },
+   "R1RL5RMNAXXIMC": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-09-07",
+    "rating": 5,
+    "comment": "This is a really nice sports long sleeve polo.The Polo is made of 95% polyester and 5% elastane and has a nice sheen to it.It is lightweight and breathes well in hot weather, helping you to keep cool and dries quickly when wet.The polo is smart and has a good stretch to it and has been great to play golf in due to it's stretch and also slide on your body.The stitching is good and there has been no apparent shrinking in the wash."
+   },
+   "R1SEZBE0292HBG": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-11-09",
+    "rating": 1,
+    "comment": "Wafer-thin fabric."
+   },
+   "R1UJO0PQ25TOT2": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-12",
+    "rating": 5,
+    "comment": "The polo looks smart in dark grey and is easy to combine, sporty or a bit smarter. The fabric is pleasantly soft, breathable and good for spring and autumn. The fit in 3XL is normal — loose without looking baggy. The button collar keeps its shape and gives a neat look. Ideal for leisure, golf or just a comfortable top. Good value for money and an all-round solid everyday polo."
+   },
+   "R1VFJXDLPA2M5S": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-10-24",
+    "rating": 2,
+    "comment": "Runs very small and unfortunately the fabric doesn't suit me."
+   },
+   "R1W7QJZH2SG62I": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-22",
+    "rating": 4,
+    "comment": "I'd wanted trousers like these for a while, as they're very versatile for everyday wear and for a more informal dinner. The trousers are very good quality; so far no complaints, and whenever I wear them I'm very comfortable and they look good. As for size, I think the manufacturer got the sizing right — not the usual too small or too big. At the current price it's a bit expensive for my taste, hence 4 stars."
+   },
+   "R1XPA2AYG9EZEK": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-10",
+    "rating": 5,
+    "comment": "We received the product free through the Vine programme; our reviews are still neutral and honest! The trousers are well made and true to size. Very comfortable, though they could be a bit longer, as they ride up quite a lot when you sit down. Pleasant on the skin and very practical thanks to the pockets. Recommended!"
+   },
+   "R1YASHGCEFLAD2": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-09-16",
+    "rating": 4,
+    "comment": "I bought this garment for its anti-UV properties and it seems to meet my expectations."
+   },
+   "R21BU7YDF55JCG": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-01-15",
+    "rating": 3,
+    "comment": "A good top to wear for half a day, no more, or for minimal use. The fabric isn't the best, and on a warmer day when you sweat more, unpleasant odours soon appear."
+   },
+   "R22NF2EPLCSFNP": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-04-05",
+    "rating": 3,
+    "comment": "We wanted a cotton polo and this isn't one, so we had to return it."
+   },
+   "R24ZUOZZ0C6J55": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-26",
+    "rating": 1,
+    "comment": "Very big."
+   },
+   "R26L9PURLS0AXG": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-01-16",
+    "rating": 2,
+    "comment": "Not worth €30. Ordered as a test and the disappointment matched my expectations: you can feel they wanted to save on fabric. The trousers are very thin cotton and the pockets are 'synthetic' 😂. In short, fine for lounging at home."
+   },
+   "R28YMMR4WXWTWE": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-19",
+    "rating": 3,
+    "comment": "I'm disappointed with this long-sleeve polo as I expected better material. The fabric is too shiny and looks plasticky, which I really don't like — it clearly lacks style and elegance. It looks like a low-end garment, more like cheap sportswear that shines like plastic than a classic, elegant polo. Once worn, the material isn't pleasant and lacks breathability and comfort, being mainly polyester. The garment is thin, the cut is straight and doesn't flatter the body; it looks basic."
+   },
+   "R2CEFUPHRRZNAP": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-09-17",
+    "rating": 1,
+    "comment": "Very poor quality."
+   },
+   "R2F2JREV8216RP": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-10-22",
+    "rating": 1,
+    "comment": "Rather poor quality."
+   },
+   "R2FNK4E712JEY5": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-15",
+    "rating": 3,
+    "comment": "The shirt feels like a sports shirt, not a casual shirt. I don't find it very pleasant on the skin. It looks higher quality in the pictures than in reality. Workmanship is good and the seams are fine. The buttonholes are a bit small. No odour. The cut is very loose."
+   },
+   "R2GUOILIO4WVQN": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-14",
+    "rating": 3,
+    "comment": "The fabric this JACKETOWN polo shirt is made from isn’t quite what I was expecting for this type of top but is similar to fabric used in some sportswear and has a shiny synthetic look. It’s fairly lightweight and soft.The size medium fits as expected and I would say it is on the slim side of medium. It’s fairly fitted but not tight. It’s doesn’t crease easily and isn’t see through. It’s a good length to wear out and has two small side vents.I ordered the dark grey collars option and it has a blue trim inside the collar and the placket as well as inside the side vents which adds interest.It’s a nice casual all year round top that is reasonably good quality and well made."
+   },
+   "R2H8SAS6534KTQ": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-24",
+    "rating": 4,
+    "comment": "I recently ordered the JACKETOWN long-sleeve polo because I wanted something casual yet stylish for the in-between seasons, and I wasn't disappointed. The material feels pleasantly light and soft on the skin. It's breathable, which helps on warmer days, yet with a waistcoat or jacket it's warm enough on cooler days. I especially like the slight stretch — it sits close to the body but never constricts. The button-down collar and contrasting details look sporty-elegant; it goes with jeans or chinos for a walk, the office or meeting friends. I particularly like the ribbed cuffs — you can push the sleeves up without them sliding down. Also important to me: it's easy-care and still looks new after several washes. No stretching, no warping, no colour loss. Conclusion: a real all-rounder that looks sporty, fits comfortably and suits many occasions — golf, leisure or even the office. Clearly recommended!"
+   },
+   "R2MIMB2AVDS8AC": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-09-21",
+    "rating": 4,
+    "comment": "Well-cut polo for mid-season, pleasant to wear. Good guidance on which size to order."
+   },
+   "R2SRO18B9FDHFZ": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-21",
+    "rating": 3,
+    "comment": "The cut and design of the polo are fine, and the stretchy fabric gives some comfort. Unfortunately the material seems very thin and cheap — not as high quality as I'd expect at the price. The fabric is light and breathable but feels a bit 'plasticky' to me. OK for occasional leisure use, but for the price I expected better quality. If you want a cheap polo that fits reasonably, try it; for higher standards I'd choose other brands."
+   },
+   "R2TUPXDSVYT230": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-12-01",
+    "rating": 3,
+    "comment": "Returned — they look like beach or sports T-shirts, but with long sleeves!"
+   },
+   "R2U5SMVARCB1Q0": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-07-12",
+    "rating": 2,
+    "comment": "I was rather disappointed on unpacking. In the pictures the polo looked very classy, as if you could wear it for certain occasions. After unpacking I felt it's only for sport or leisure. The fabric feels cheap, very thin, reminiscent of a plastic bag. Its advantages are breathability and low weight. But even for a long-sleeve sports jersey I find the price inappropriate for the quality."
+   },
+   "R2Y4HS5078K9NA": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-09-20",
+    "rating": 1,
+    "comment": "Super uncomfortable."
+   },
+   "R2ZKHDMZ5CTFDG": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-14",
+    "rating": 4,
+    "comment": "Overall this is a nice looking and fitting long sleeved polo top.I like the light blue detailing around the neckline along with the 3 button up opening.The main shirt is made from quite thin fabric and this may only really be suitable for warmer times of the year - maybe best for a cool summer evening. The fabric has a kind of sheen or shine to it as well that may not suit everyone's tastes.It is all man made materials as are most tops these days.It can be machine washed at 30oC.Overall I am pleased with this and happy to recommend."
+   },
+   "R2ZM1MXB5EZY5C": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-12",
+    "rating": 5,
+    "comment": "Not quite what I expected. It's not a normal everyday polo but more a polo for sport, as it's quite thin and close-fitting, and the materials give the impression of training wear. But it fits great and looks smart. It also seems well made from good materials."
+   },
+   "R36DFG9FTCKVPG": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-10-13",
+    "rating": 5,
+    "comment": "These trousers pleasantly surprised me with their comfort and design. The fabric is soft yet sturdy; they fit perfectly thanks to the elastic drawstring waist and are very comfortable both at home and out. They have a modern jogger cut that gives an elegant touch while staying practical. The number of pockets is a big plus — you can carry everything without a bag or backpack. For quality and price they're a top option. Definitely recommended if you want versatile everyday trousers."
+   },
+   "R37FIMO3ZTCW5V": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-12-01",
+    "rating": 4,
+    "comment": "Size M fits my build (178 cm, 75 kg) well — not tight, not baggy. The 95% polyester / 5% elastane fabric feels light and sits pleasantly on the skin. On cooler early-autumn days it proved practical: on walks or working from home it stayed comfortable thanks to the described breathability. The button collar gives a neat look, fine under a jacket. The ribbed cuffs are a plus — they don't slide down when you roll the sleeves up. However, you notice the synthetic content: on really warm days (over 20°C) the fabric feels less airy than the cotton polos I usually wear. After two washes at 30° there's no shrinking or colour fading so far, and it keeps its shape. On size: if you're between two sizes, go for the larger. The price of around €22 is fair for the workmanship — seams are clean and buttons secure. Good for everyday, sport or even as a layer under a thin jumper; those who prefer natural materials will notice the synthetic character, though."
+   },
+   "R37Z9IXBTZXCSH": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-10-06",
+    "rating": 5,
+    "comment": "Good quality, good design. Very comfortable: elastic at both the waist and ankles. Side pockets on the thighs and 2 back pockets. The drawstrings are long, maybe too long, but fine when tied. Sizing is correct — take your usual size. Good quality, neither too thin nor too thick. Very nice stone-grey colour. Washing doesn't fade it or cause lint."
+   },
+   "R387MD2PZOEARS": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-09",
+    "rating": 4,
+    "comment": "The listing description is a bit confusing at first but describes the trousers well. On one hand they're cut like joggers; on the other, the fabric itself isn't stretchy. Besides the side slip pockets there are two flat cargo pockets. The cut is well proportioned and fits well. The size runs a bit small — if in doubt or between two sizes, go one size up. Very comfortable and light, though the fabric isn't very thick. A pleasant pair of leisure trousers for summer!"
+   },
+   "R38H72OQARW4CM": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-08-02",
+    "rating": 1,
+    "comment": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat. Not recommended."
+   },
+   "R38XREAE4SFT42": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-18",
+    "rating": 3,
+    "comment": "Tricky to get the size right on this, it's too tight really for the size ordered and feels sort-of like a spandex track-suit top from the 90s if you can remember those, so not sure if I'll continue with it. At the moment it's too small for me so I'll retire it to the \"doesn't fit\" cupboard in the hope that i'll slim down into it as I lose more weight."
+   },
+   "R3A9F5ONTZRUPQ": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-31",
+    "rating": 2,
+    "comment": "Shiny fabric, despite a nice cut."
+   },
+   "R3AG7L0HKY6OA3": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-10-21",
+    "rating": 5,
+    "comment": "Perfect sizing, looks great, just like the photo. The only drawback is that for winter wear they're a bit thin — more for the in-between seasons; in the cold you'll struggle!"
+   },
+   "R3C1OOEN03EB1B": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-11-02",
+    "rating": 1,
+    "comment": "Nothing like the photo. Cheap market-stall trousers, and bad ones. Super thin. Huge back pockets that look awful. I'll return them!"
+   },
+   "R3DC5MD90J7X92": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-14",
+    "rating": 4,
+    "comment": "I ordered these for late summer, when evenings are too cold for shorts and midday too warm for jeans. For that in-between season they're perfect for me, with several other advantages. As a dog owner, two things matter: plenty of pockets for dog gear, and tight ankle cuffs so you don't ruin your trouser legs on walks. These meet both with six roomy pockets, elastic at the ankle and tapered legs. The fabric is wonderfully light and pleasant to wear, and the small elastane share gives enough freedom of movement. The fit is fine too and roughly matches the product photos: fairly close without feeling tight. As you can see in the picture, they crease fairly easily, but that's normal for such light fabrics. My only criticism is the drawstring, which doesn't match the trousers' elegance — drawstrings like that are usually only found on swim shorts. It bothers me so much I deduct a star, though there's really nothing else to fault. Conclusion: I can recommend them without hesitation as a real all-rounder. Positives: 6 roomy pockets, very comfortable, good workmanship, elastic ankles. Negative: swim-shorts-style drawstring."
+   },
+   "R3I38K3P82CTB4": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-10-25",
+    "rating": 4,
+    "comment": "I bought them looking for comfortable everyday trousers for errands, lounging at home or a casual walk. They arrived on time, well packed. After wearing them several times, the first impression is comfort. The drawstring waist is spot on: you can adjust it to your liking and it avoids the stiffness of trousers with a fastener. The cotton fabric is soft and light, ideal for spring or autumn. I'd highlight three things: comfort — the cotton and elastic drawstring waist let you move freely; the pockets — several, including cargo pockets, very practical for phone, keys and wallet; and versatility — not technical sportswear, but perfect for a relaxed casual look. What I liked least is the leg cut: in the photos they look like standard-fit joggers, but on me they're wider than expected at the bottom, almost like baggy tracksuit bottoms. Not a defect, but the fit isn't as 'jogger' as I thought. More information on leg width in the description, or a slimmer-cut option, would improve the product a lot. In short, very good for comfort and practicality; I'd recommend them for casual daily wear, but not if you want a tight ankle fit. Good value for money."
+   },
+   "R3IC0PO0L41MFR": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-10-21",
+    "rating": 2,
+    "comment": "The material is 100% polyester and the quality isn't what I expected."
+   },
+   "R3OJQ5Z8L13AER": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-17",
+    "rating": 5,
+    "comment": "These seem a good option for leisure, hiking days in nature or informal outings. I like that they're cotton, as it lets the skin breathe and keeps your legs cool. The elastic and drawstring waist adds comfort. Six pockets with velcro closures let you carry phone, keys, maps and wallet. Overall I liked them a lot; very reasonable quality."
+   },
+   "R3THIXUQWR33ER": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-04-09",
+    "rating": 1,
+    "comment": "Very disappointed by this product, which comes from China. It was also sent in a clear plastic bag anyone could open. Shameful!"
+   },
+   "R3U7SUDG8IOM19": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-08",
+    "rating": 4,
+    "comment": "I like the JACKETOWN men's trousers a lot overall. The material is pleasant and soft, so they're very comfortable for everyday, sport or at home. I find the elastic drawstring and roomy pockets especially practical. The cut is modern and goes perfectly with a casual outfit. A small minus: the fabric could be a bit sturdier, especially for outdoor use. For leisure and everyday it's absolutely fine, though. All in all stylish, comfortable trousers I like wearing — a solid 4 out of 5."
+   },
+   "R6869XRB3KDUN": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-10-30",
+    "rating": 1,
+    "comment": "Seams tear after a few wears."
+   },
+   "R8WJTI73ISHF4": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-09-30",
+    "rating": 1,
+    "comment": "Mediocre quality."
+   },
+   "R9LSZPORNXZCN": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-15",
+    "rating": 3,
+    "comment": "Although the garment was, in my opinion, appealing on the photo, the actual quality was mediocre at best. The shirt is rather reflective and feels plastic, it is easy to tell it is a low price and low quality garment by first glance. Comfort wise, the garment is made of 100% polyester, while it is quick dry, it tends to trap water particles and ventilation could be a concern in summer, and it is not very thick so it would not keep warm very well in winter either, probably more suitable as a spring/autumn wear. Overall, I am not too impressed with the quality in relation to the price (20 quids after voucher discount at time of writing)"
+   },
+   "RHEMHVKW1QQ5V": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-12-06",
+    "rating": 2,
+    "comment": "Very lightweight product!!!"
+   },
+   "RKHTLQ94I0FQE": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-19",
+    "rating": 3,
+    "comment": "The JACKETOWN long-sleeve polo left me with mixed feelings. Pleasant main fabric: the main fabric is really great — light and comfortable even on warmer days. I feared I'd sweat quickly in a long-sleeve shirt, but not with this one; it's breathable and comfortable even on longer outings. Poor collar: what disappointed me is the collar. The button collar is sewn down, which makes putting it on and off harder and doesn't look good. It can't be turned up or folded properly, as I'd expect on a polo. The collar points only reach shoulder height, which looks unflattering. I'm also unsure how durable the collar fabric is, as it seems lower quality than the rest. Conclusion: light and shade. The main fabric and comfort convince, but the sewn-down collar is a big flaw. For me it's such a decisive detail that I can't give an unreserved recommendation."
+   },
+   "RPANTYHW9IXNX": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-11-19",
+    "rating": 3,
+    "comment": "The trousers are thin material, so only suitable for summer."
+   },
+   "RPVN0CCXHXYAW": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-04-30",
+    "rating": 1,
+    "comment": "Unfortunately the fabric on the back starts to break down after just a few days. Then it doesn't look nice any more."
+   },
+   "RR2OACQ4VAKZV": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-03-25",
+    "rating": 1,
+    "comment": "Too small."
+   },
+   "RSALA2O9156EI": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-09-24",
+    "rating": 4,
+    "comment": "Good-quality polo, very soft. Shiny colour... The size is right."
+   },
+   "RU5C23WSNH5ES": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-06-26",
+    "rating": 1,
+    "comment": "I'd already bought one in camel and it was great... but this green one — maybe because of the colour — took on a reddish tone that won't come out, which isn't normal."
+   },
+   "RV5XHKPPHDBWG": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-10-08",
+    "rating": 3,
+    "comment": "The trousers don't hang as loosely as in the picture; the fabric is firmer and sturdier. The pocket flaps stick out a little. Otherwise comfortable. A bit workwear-style."
+   },
+   "RVA98SYO0K816": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-17",
+    "rating": 3,
+    "comment": "I received the item free through the Vine programme, which doesn't affect my rating. The polo comes in a zip bag. It's 100% polyester and can be washed at 30 degrees. The fit in 3XL is good. Below the collar the shirt is thicker; it crackles slightly there, so another fabric seems to be sewn between the layers. The fabric looks smart but feels synthetic and warm, so it's better suited to spring/autumn. The price of about €26 is fair. I give 3 stars."
+   },
+   "RVBBQ4MQAFB3I": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-11-19",
+    "rating": 1,
+    "comment": "Plastic material."
+   },
+   "RVKY9B7LXIG2A": {
+    "product": "Cargo jogger chinos",
+    "date": "2026-02-23",
+    "rating": 5,
+    "comment": "The trousers fit really well and are very comfortable. The fabric feels pleasant and gives a high-quality impression. I especially like the modern cut and practical pockets — perfect for everyday. Even after long wear they stay comfortable and keep their shape. For the price a clear recommendation; I'd definitely order again."
+   },
+   "RVNKV19RI8I9W": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2026-11-03",
+    "rating": 3,
+    "comment": "Fine. As expected."
+   },
+   "RVZ2LRPP4V3LT": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-20",
+    "rating": 5,
+    "comment": "I got this black polo shirt for my husband to use when he goes walking and hiking. He’s a size M and this fitted him well.It is made from polyester and elastane (5%) and is very light and soft. It has the feel of a breathable cycling shirt but is more stylish; it looks good in the cafes and pubs he uses along the way. It is slightly stretchy so moves easily as he walks along and is thin, but not see-through, so can be used for layering; I like the button-down collar, it looks good under sweaters.Overall, a success, and my husband is happy."
+   },
+   "RX421E63BZNDK": {
+    "product": "Cargo jogger chinos",
+    "date": "2025-10-28",
+    "rating": 1,
+    "comment": "Poor quality."
+   },
+   "RY7ZSZ9O92S65": {
+    "product": "Long-sleeve polo (golf/tennis)",
+    "date": "2025-08-04",
+    "rating": 4,
+    "comment": "The fit is sporty without being tight, and the size is accurate. Workmanship looked neat right out of the package: clean seams, no loose threads, buttons secure. I really like the classic long-sleeve look with a button-down collar, which holds its shape for a groomed appearance at the office and in leisure time. Sleeve and overall length are well balanced, so nothing rides up even when golfing or cycling. The material is pleasantly light and breathable, ideal for spring and autumn. Care is easy: washed at 30°, dries quickly and keeps its shape; no colour loss and only minimal ironing. Even after several washes there's no pilling or warped cuffs. Criticism: it's entirely synthetic, which doesn't feel as natural as cotton and can get slightly static on very warm days. If you want an easy-care, robust, versatile polo you can't go far wrong; value for money is right for me, though a cotton blend would improve the feel."
+   }
+  },
+  "evidence": {
+   "R1SEZBE0292HBG": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "Wafer-thin fabric"
+    }
+   ],
+   "R2U5SMVARCB1Q0": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "The fabric feels cheap, very thin, reminiscent of a plastic bag"
+    },
+    {
+     "theme": "Looks different from the photos",
+     "quote": "In the pictures the polo looked very classy, as if you could wear it"
+    },
+    {
+     "theme": "Looks sporty, not smart",
+     "quote": "After unpacking I felt it's only for sport or leisure"
+    }
+   ],
+   "R28YMMR4WXWTWE": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "a low-end garment, more like cheap sportswear that shines like plastic than a classic,"
+    },
+    {
+     "theme": "Poor overall quality",
+     "quote": "it clearly lacks style and elegance"
+    },
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "The fabric is too shiny and looks plasticky, which I really don't like"
+    }
+   ],
+   "R1HR3L1AL9MMXT": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "In fact it feels cheap and shines like functional or sportswear, which doesn't really"
+    }
+   ],
+   "R2SRO18B9FDHFZ": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "Unfortunately the material seems very thin and cheap"
+    },
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "The fabric is light and breathable but feels a bit 'plasticky' to me"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "and design of the polo are fine, and the stretchy fabric gives some comfort"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "The fabric is light and breathable but feels a bit 'plasticky' to me"
+    }
+   ],
+   "R15QVCSCDAYSFR": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "Thin and synthetic"
+    },
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "Thin and synthetic"
+    },
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "The larger size seems a bit short"
+    }
+   ],
+   "R2ZKHDMZ5CTFDG": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "shirt is made from quite thin fabric and this may only really be suitable"
+    }
+   ],
+   "R37FIMO3ZTCW5V": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "Good for everyday, sport or even as a layer under a thin jumper"
+    },
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "However, you notice the synthetic content: on really warm days (over 20°C) the fabric"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "on walks or working from home it stayed comfortable thanks to the described breathability"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "Size M fits my build (178 cm, 75 kg) well"
+    },
+    {
+     "theme": "Good workmanship",
+     "quote": "The price of around €22 is fair for the workmanship"
+    }
+   ],
+   "RVZ2LRPP4V3LT": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "he walks along and is thin, but not see-through, so can be used for"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "It has the feel of a breathable cycling shirt but is more stylish"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "It is made from polyester and elastane (5%) and is very light and soft"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "He’s a size M and this fitted him well"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "It has the feel of a breathable cycling shirt but is more stylish"
+    }
+   ],
+   "R2ZM1MXB5EZY5C": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "for sport, as it's quite thin and close-fitting, and the materials give the impression"
+    },
+    {
+     "theme": "Looks sporty, not smart",
+     "quote": "a normal everyday polo but more a polo for sport, as it's quite thin"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "But it fits great and looks smart"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "But it fits great and looks smart"
+    }
+   ],
+   "R3C1OOEN03EB1B": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "Cheap market-stall trousers, and bad ones"
+    },
+    {
+     "theme": "Poor overall quality",
+     "quote": "Cheap market-stall trousers, and bad ones"
+    },
+    {
+     "theme": "Looks different from the photos",
+     "quote": "Nothing like the photo"
+    }
+   ],
+   "R26L9PURLS0AXG": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "the disappointment matched my expectations: you can feel they wanted to save on fabric"
+    },
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "The trousers are very thin cotton and the pockets are 'synthetic' 😂"
+    }
+   ],
+   "RHEMHVKW1QQ5V": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "Very lightweight product"
+    }
+   ],
+   "RPANTYHW9IXNX": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "The trousers are thin material, so only suitable for summer"
+    }
+   ],
+   "R37Z9IXBTZXCSH": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "Good quality, neither too thin nor too thick"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "Very comfortable: elastic at both the waist and ankles"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "Sizing is correct"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "Side pockets on the thighs and 2 back pockets"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "Good quality, good design"
+    }
+   ],
+   "R3AG7L0HKY6OA3": [
+    {
+     "theme": "Thin, cheap-feeling fabric",
+     "quote": "The only drawback is that for winter wear they're a bit thin"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "Perfect sizing, looks great, just like the photo"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "Perfect sizing, looks great, just like the photo"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "more for the in-between seasons"
+    }
+   ],
+   "R38H72OQARW4CM": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat"
+    },
+    {
+     "theme": "Fabric wears out or tears",
+     "quote": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat"
+    },
+    {
+     "theme": "Smells when you sweat",
+     "quote": "Heavy fabric, not breathable, low quality, not durable, smells as soon as you sweat"
+    }
+   ],
+   "R2F2JREV8216RP": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "Rather poor quality"
+    }
+   ],
+   "R3IC0PO0L41MFR": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "The material is 100% polyester and the quality isn't what I expected"
+    }
+   ],
+   "R9LSZPORNXZCN": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "in my opinion, appealing on the photo, the actual quality was mediocre at best"
+    },
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "The shirt is rather reflective and feels plastic, it is easy to tell it"
+    },
+    {
+     "theme": "Looks different from the photos",
+     "quote": "was, in my opinion, appealing on the photo, the actual quality was mediocre at"
+    }
+   ],
+   "R2CEFUPHRRZNAP": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "Very poor quality"
+    }
+   ],
+   "R1AEF3BISPY4X3": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "It's a Temu product"
+    }
+   ],
+   "RX421E63BZNDK": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "Poor quality"
+    }
+   ],
+   "R8WJTI73ISHF4": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "Mediocre quality"
+    }
+   ],
+   "R1D3LCLJ2QYBSX": [
+    {
+     "theme": "Poor overall quality",
+     "quote": "The problem is the low-quality twill fabric that everything sticks to, so instead of"
+    },
+    {
+     "theme": "Colour fades or attracts lint",
+     "quote": "that everything sticks to, so instead of staying black they're forever covered in lint"
+    },
+    {
+     "theme": "Good workmanship",
+     "quote": "The pattern fits well and the finishing is good"
+    }
+   ],
+   "RVBBQ4MQAFB3I": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "Plastic material"
+    }
+   ],
+   "R3A9F5ONTZRUPQ": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "Shiny fabric, despite a nice cut"
+    }
+   ],
+   "R2GUOILIO4WVQN": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "is similar to fabric used in some sportswear and has a shiny synthetic look"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "It’s fairly lightweight and soft"
+    }
+   ],
+   "RVA98SYO0K816": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "fabric looks smart but feels synthetic and warm, so it's better suited to spring/autumn"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "The fabric looks smart but feels synthetic and warm, so it's better suited to"
+    }
+   ],
+   "R160C0FLONFLUI": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "Even though the shirt is plastic through and through, looks like it (it's quite"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "looks like it (it's quite shiny) and feels like it, it's pleasant to wear"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "more for the days between scorching summer and cold winter"
+    }
+   ],
+   "R38XREAE4SFT42": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "and feels sort-of like a spandex track-suit top from the 90s if you can"
+    },
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "size right on this, it's too tight really for the size ordered and feels"
+    }
+   ],
+   "RSALA2O9156EI": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "Shiny colour"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "Good-quality polo, very soft"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "The size is right"
+    }
+   ],
+   "RY7ZSZ9O92S65": [
+    {
+     "theme": "Shiny, plastic-looking material",
+     "quote": "Criticism: it's entirely synthetic, which doesn't feel as natural as cotton and can get"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "The material is pleasantly light and breathable, ideal for spring and autumn"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "The fit is sporty without being tight, and the size is accurate"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "If you want an easy-care, robust, versatile polo you can't go far wrong"
+    },
+    {
+     "theme": "Good workmanship",
+     "quote": "Workmanship looked neat right out of the package: clean seams, no loose threads, buttons"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "The material is pleasantly light and breathable, ideal for spring and autumn"
+    }
+   ],
+   "RR2OACQ4VAKZV": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "Too small"
+    }
+   ],
+   "R1VFJXDLPA2M5S": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "Runs very small and unfortunately the fabric doesn't suit me"
+    }
+   ],
+   "R1IC5UU639T0IN": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "Just to say its quite snug so go for a size up"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "lightweight and breathable, making it comfortable to wear all day whether I’m at work"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "The fabric is lightweight and breathable, making it comfortable to wear all day whether"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "than a medium but still looks neat, and the buttons give it a nice,"
+    }
+   ],
+   "R1G16LGIQGVUW2": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "not too tight or baggy"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "This polo shirt is really comfy and breathable, perfect for work or just hanging"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "polo shirt is really comfy and breathable, perfect for work or just hanging out"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "The fabric feels soft, and the fit is just right"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "The fabric feels soft, and the fit is just right"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "I like the button-down style because it looks neat and put-together"
+    }
+   ],
+   "R1RAA84U0AVS3Y": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "and size L is a bit big for me even though it's my usual"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "Made of polyester, it's light and airy, and a little elastane gives it some"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "It suits mid-season"
+    }
+   ],
+   "R1JTYTFEERXYI6": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "It's neither too tight nor too loose and goes great with jeans or chinos"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "The fabric feels soft and high quality, is pleasant on the skin and still"
+    }
+   ],
+   "R1F8F4H0D4F2GZ": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "An XXL being too tight for me has never happened before"
+    }
+   ],
+   "R24ZUOZZ0C6J55": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "Very big"
+    }
+   ],
+   "R1W7QJZH2SG62I": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "not the usual too small or too big"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "no complaints, and whenever I wear them I'm very comfortable and they look good"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "a while, as they're very versatile for everyday wear and for a more informal"
+    }
+   ],
+   "R387MD2PZOEARS": [
+    {
+     "theme": "Sizing runs small or inconsistent",
+     "quote": "if in doubt or between two sizes, go one size up"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "Besides the side slip pockets there are two flat cargo pockets"
+    }
+   ],
+   "RPVN0CCXHXYAW": [
+    {
+     "theme": "Fabric wears out or tears",
+     "quote": "the fabric on the back starts to break down after just a few days"
+    }
+   ],
+   "R6869XRB3KDUN": [
+    {
+     "theme": "Fabric wears out or tears",
+     "quote": "Seams tear after a few wears"
+    }
+   ],
+   "R1NG4QZMSVCUVB": [
+    {
+     "theme": "Fabric wears out or tears",
+     "quote": "They've already split"
+    }
+   ],
+   "R21BU7YDF55JCG": [
+    {
+     "theme": "Smells when you sweat",
+     "quote": "best, and on a warmer day when you sweat more, unpleasant odours soon appear"
+    }
+   ],
+   "R2FNK4E712JEY5": [
+    {
+     "theme": "Looks different from the photos",
+     "quote": "It looks higher quality in the pictures than in reality"
+    },
+    {
+     "theme": "Looks sporty, not smart",
+     "quote": "The shirt feels like a sports shirt, not a casual shirt"
+    },
+    {
+     "theme": "Uncomfortable to wear",
+     "quote": "I don't find it very pleasant on the skin"
+    },
+    {
+     "theme": "Good workmanship",
+     "quote": "Workmanship is good and the seams are fine"
+    }
+   ],
+   "RV5XHKPPHDBWG": [
+    {
+     "theme": "Looks different from the photos",
+     "quote": "The trousers don't hang as loosely as in the picture"
+    },
+    {
+     "theme": "Comfortable to wear",
+     "quote": "Otherwise comfortable"
+    }
+   ],
+   "R2TUPXDSVYT230": [
+    {
+     "theme": "Looks sporty, not smart",
+     "quote": "they look like beach or sports T-shirts, but with long sleeves"
+    }
+   ],
+   "RU5C23WSNH5ES": [
+    {
+     "theme": "Colour fades or attracts lint",
+     "quote": "took on a reddish tone that won't come out, which isn't normal"
+    }
+   ],
+   "R17GCXMKHQ1B8K": [
+    {
+     "theme": "Not the fabric expected",
+     "quote": "I hadn't read the fabric type properly, but I'm allergic and never wore it"
+    }
+   ],
+   "R22NF2EPLCSFNP": [
+    {
+     "theme": "Not the fabric expected",
+     "quote": "We wanted a cotton polo and this isn't one, so we had to return"
+    }
+   ],
+   "R2Y4HS5078K9NA": [
+    {
+     "theme": "Uncomfortable to wear",
+     "quote": "Super uncomfortable"
+    }
+   ],
+   "R3THIXUQWR33ER": [
+    {
+     "theme": "Packaging looks cheap",
+     "quote": "It was also sent in a clear plastic bag anyone could open"
+    }
+   ],
+   "RKHTLQ94I0FQE": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "light and comfortable even on warmer days"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "it's breathable and comfortable even on longer outings"
+    }
+   ],
+   "R1F33A4EXOJGJH": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "Comfortable, well-made polo"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "Good cut"
+    },
+    {
+     "theme": "Good workmanship",
+     "quote": "Comfortable, well-made polo"
+    }
+   ],
+   "R2MIMB2AVDS8AC": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "Well-cut polo for mid-season, pleasant to wear"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "Well-cut polo for mid-season, pleasant to wear"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "Well-cut polo for mid-season, pleasant to wear"
+    }
+   ],
+   "R1UJO0PQ25TOT2": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "Ideal for leisure, golf or just a comfortable top"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "The fabric is pleasantly soft, breathable and good for spring and autumn"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "The fabric is pleasantly soft, breathable and good for spring and autumn"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "The polo looks smart in dark grey and is easy to combine, sporty or"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "The fabric is pleasantly soft, breathable and good for spring and autumn"
+    }
+   ],
+   "R3U7SUDG8IOM19": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "is pleasant and soft, so they're very comfortable for everyday, sport or at home"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "The material is pleasant and soft, so they're very comfortable for everyday, sport or"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "I find the elastic drawstring and roomy pockets especially practical"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "All in all stylish, comfortable trousers I like wearing"
+    }
+   ],
+   "R3I38K3P82CTB4": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "I bought them looking for comfortable everyday trousers for errands, lounging at home or"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "The cotton fabric is soft and light, ideal for spring or autumn"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "The drawstring waist is spot on: you can adjust it to your liking and"
+    }
+   ],
+   "R3DC5MD90J7X92": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "fabric is wonderfully light and pleasant to wear, and the small elastane share gives"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "two things matter: plenty of pockets for dog gear, and tight ankle cuffs so"
+    },
+    {
+     "theme": "Good workmanship",
+     "quote": "Positives: 6 roomy pockets, very comfortable, good workmanship, elastic ankles"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "For that in-between season they're perfect for me, with several other advantages"
+    }
+   ],
+   "RVKY9B7LXIG2A": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "The trousers fit really well and are very comfortable"
+    },
+    {
+     "theme": "Good fit and cut",
+     "quote": "The trousers fit really well and are very comfortable"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "I especially like the modern cut and practical pockets"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "I especially like the modern cut and practical pockets"
+    }
+   ],
+   "R36DFG9FTCKVPG": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "to the elastic drawstring waist and are very comfortable both at home and out"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "The fabric is soft yet sturdy"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "perfectly thanks to the elastic drawstring waist and are very comfortable both at home"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "Definitely recommended if you want versatile everyday trousers"
+    }
+   ],
+   "R13GK31VAV3HKE": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "stand out for their design and functionality, and how comfortable and light they are"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "likes is the various flap pockets, ideal for outdoor activities like hiking, at a"
+    }
+   ],
+   "R1XPA2AYG9EZEK": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "Very comfortable, though they could be a bit longer, as they ride up quite"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "Pleasant on the skin and very practical thanks to the pockets"
+    }
+   ],
+   "R15XNJNSGX806": [
+    {
+     "theme": "Comfortable to wear",
+     "quote": "The cotton fabric is comfortable and breathable, ideal for wearing for hours"
+    },
+    {
+     "theme": "Light and breathable",
+     "quote": "The cotton fabric is comfortable and breathable, ideal for wearing for hours"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "The jogger design with cargo pockets is practical and gives a casual style that"
+    }
+   ],
+   "R2H8SAS6534KTQ": [
+    {
+     "theme": "Light and breathable",
+     "quote": "It's breathable, which helps on warmer days, yet with a waistcoat or jacket it's"
+    },
+    {
+     "theme": "Soft fabric",
+     "quote": "The material feels pleasantly light and soft on the skin"
+    },
+    {
+     "theme": "Smart, versatile look",
+     "quote": "I wanted something casual yet stylish for the in-between seasons, and I wasn't disappointed"
+    },
+    {
+     "theme": "Good for in-between seasons",
+     "quote": "I wanted something casual yet stylish for the in-between seasons, and I wasn't disappointed"
+    }
+   ],
+   "R1RL5RMNAXXIMC": [
+    {
+     "theme": "Light and breathable",
+     "quote": "It is lightweight and breathes well in hot weather, helping you to keep cool"
+    }
+   ],
+   "R3OJQ5Z8L13AER": [
+    {
+     "theme": "Light and breathable",
+     "quote": "that they're cotton, as it lets the skin breathe and keeps your legs cool"
+    },
+    {
+     "theme": "Practical pockets and drawstring",
+     "quote": "The elastic and drawstring waist adds comfort"
+    }
+   ],
+   "R1YASHGCEFLAD2": [
+    {
+     "theme": "Sun protection",
+     "quote": "bought this garment for its anti-UV properties and it seems to meet my expectations"
+    }
+   ]
+  },
+  "left_out": [
+   {
+    "type": "pattern",
+    "page": "patterns",
+    "reason": "only the 6 strongest patterns are shown"
+   }
+  ]
+ },
+ "counts": {
+  "reviews_analysed": 82,
+  "reviews_skipped": 1
+ },
+ "skipped": [
+  {
+   "row": 84,
+   "reason": "the rating is not a number from 1 to 5"
+  }
+ ]
+}

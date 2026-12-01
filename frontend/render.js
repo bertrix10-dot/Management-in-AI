@@ -1,9 +1,11 @@
-// Draws the backend's answer into the pages: ranking cards, the report agent's blocks, items needing checking,
+// Draws the backend's answer into the pages: ranking cards, the report agent's blocks (evidence behind a click),
 // pattern and action cards, and the Home summaries.
 // Every number, label and order comes from the backend. The only arithmetic here is geometry: bar lengths and
 // line positions in the charts. All text is inserted as plain text, never as HTML.
 
 let reviews = {}; // the cited reviews by id: { product, date, rating, comment }
+let rankingByTheme = {}; // the ranked topics by name, for an action's "Aimed at" lines
+let evidence = {}; // each review's counted quotes by theme: [{ theme, quote }] (backend: ledger._evidence)
 
 // --- Small helpers -------------------------------------------------------------------------------
 
@@ -16,7 +18,6 @@ function el(tag, className = "", text) {
 
 const byId = (id) => document.getElementById(id);
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
-const KIND_NAMES = { problem: "Problem", strength: "Strength" };
 
 // "2026-08-02" -> "02-08-2026" and "2026-08" -> "08-2026". Only for text written by code, never review words.
 function formatDates(text) {
@@ -124,24 +125,109 @@ function showReview(id, quotes) {
   byId("review-popup").showModal();
 }
 
-function reviewList(ids, label = "Reviews: ") {
-  const line = el("p", "refs", label);
-  ids.forEach((id) => line.append(reviewLink(id), " "));
-  return line;
+// --- Evidence: not shown on the page; clicking a card lists the reviews behind it ---------------------
+
+// The reviews behind a card, each in full with its quotes marked. "themes": whose quotes to mark (null: all of
+// the review's counted quotes); "extra": quotes the block itself carries ({ review_id, quote }).
+function showEvidence(title, ids, themes = null, extra = []) {
+  const known = [...new Set(ids)].filter((id) => reviews[id]);
+  byId("evidence-popup-title").textContent = title;
+  byId("evidence-popup-about").textContent = plural(known.length, "review");
+  byId("evidence-popup-about").classList.remove("action-lead");
+  byId("evidence-popup-body").replaceChildren();
+  byId("evidence-popup-list").replaceChildren(
+    ...known.map((id) => {
+      const review = reviews[id];
+      const quotes = [
+        ...(evidence[id] || []).filter((q) => !themes || themes.includes(q.theme)).map((q) => q.quote),
+        ...extra.filter((q) => q.review_id === id).map((q) => q.quote),
+      ];
+      const item = el("li", "evidence-review");
+      const about = [`Review ${id}`, review.product, formatDates(review.date), `${review.rating} out of 5`];
+      item.append(el("p", "review-about", about.filter(Boolean).join(" · ")));
+      const text = el("p", "review-text");
+      if (review.comment) {
+        const missing = addMarkedText(text, review.comment, [...new Set(quotes)], "mark-quote");
+        missing.forEach((quote) => text.append(" ", el("mark", "mark-quote", `“${quote}”`)));
+      } else {
+        text.textContent = "No comment: this review has a rating only.";
+      }
+      item.append(text);
+      return item;
+    }),
+  );
+  const popup = byId("evidence-popup");
+  if (!popup.open) popup.showModal();
+  popup.scrollTop = 0;
 }
 
-// Under quotes, only the cited reviews that are not already quoted above are listed.
-function otherReviews(block) {
-  const quoted = new Set(block.quotes.map((q) => q.review_id));
-  const others = block.review_ids.filter((id) => !quoted.has(id));
-  return others.length ? [reviewList(others, block.quotes.length ? "More reviews: " : "Reviews: ")] : [];
+// The 6th bubble: the smaller topics, each opening its own reviews in the same pop-up.
+function showTopicList(entries) {
+  byId("evidence-popup-title").textContent = `${entries.length} more ${entries.length === 1 ? "topic" : "topics"}`;
+  byId("evidence-popup-about").textContent = "Mentioned in fewer reviews, or less linked to the ratings.";
+  byId("evidence-popup-about").classList.remove("action-lead");
+  byId("evidence-popup-body").replaceChildren();
+  byId("evidence-popup-list").replaceChildren(
+    ...entries.map((entry) => {
+      const item = el("li", "topic-item");
+      const button = el("button", "topic-button");
+      button.type = "button";
+      button.append(el("strong", "", entry.theme), el("span", "", plural(entry.review_count, "review")));
+      button.addEventListener("click", () => showEvidence(entry.theme, entry.review_ids, [entry.theme]));
+      item.append(button);
+      return item;
+    }),
+  );
+  const popup = byId("evidence-popup");
+  if (!popup.open) popup.showModal();
+  popup.scrollTop = 0;
 }
 
-function quoteLine(q) {
-  const block = el("blockquote", "quote");
-  block.append(reviewLink(q.review_id, [q.quote]), ` “${q.quote}”`);
-  if (q.theme) block.append(el("span", "quote-theme", q.theme));
-  return block;
+// "+ N more topics": a small button under the matrix that lists the smaller topics.
+function moreTopicsButton(entries, page) {
+  const button = el("button", "more-topics", `+ ${entries.length} more ${entries.length === 1 ? "topic" : "topics"}`);
+  button.type = "button";
+  button.id = `${page}-more`;
+  button.setAttribute("aria-haspopup", "dialog");
+  button.addEventListener("click", () => showTopicList(entries));
+  return button;
+}
+
+// A click on the darkened background around a pop-up closes it (Esc already does). Only a click on the backdrop
+// itself counts: a click inside, or a button pressed with the keyboard, never closes it.
+["evidence-popup", "review-popup"].forEach((id) => {
+  const popup = byId(id);
+  popup.addEventListener("click", (event) => {
+    if (event.target !== popup) return;
+    const box = popup.getBoundingClientRect();
+    const inside =
+      event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) popup.close();
+  });
+});
+
+// Makes a card open its evidence: by mouse, or by keyboard (Tab to the card, then Enter or Space).
+// No visible hint on the card: only the pointer and a shadow on hover.
+function openEvidenceOnClick(card, title, ids, themes = null, extra = []) {
+  if (!ids.some((id) => reviews[id])) return card;
+  return openOnClick(card, () => showEvidence(title, ids, themes, extra));
+}
+
+function openOnClick(card, open) {
+  card.classList.add("has-evidence");
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-haspopup", "dialog");
+  card.addEventListener("click", (event) => {
+    if (!event.target.closest("button, a, summary")) open();
+  });
+  card.addEventListener("keydown", (event) => {
+    if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      open();
+    }
+  });
+  return card;
 }
 
 // --- What each number means ----------------------------------------------------------------------
@@ -346,7 +432,8 @@ function pieChart(block) {
   const legend = el("ul", "chart-legend pie-legend");
   let angle = -Math.PI / 2;
   block.slices.forEach((slice, i) => {
-    const colour = slice.label === "Other" ? "series-5" : seriesClass(i);
+    // Star ratings use one navy scale, 5★ deepest and 1★ lightest, so the split reads at a glance.
+    const colour = block.x === "rating" ? `stars-${slice.label}` : slice.label === "Other" ? "series-5" : seriesClass(i);
     const part = slice.value / block.total;
     if (part >= 0.9999) {
       plot.append(shape("circle", { class: colour, cx: centre, cy: centre, r: radius }));
@@ -369,9 +456,9 @@ function pieChart(block) {
 
 function paragraphBlock(block) {
   const box = el("div", block.type === "highlight" ? "block block-highlight" : "block");
-  box.append(el("p", "", reportText(block.text, block.numbers)), reviewList(block.review_ids));
+  box.append(el("p", "", reportText(block.text, block.numbers)));
   addNumbersNote(box, block.numbers);
-  return box;
+  return openEvidenceOnClick(box, "Reviews behind this insight", block.review_ids);
 }
 
 // The number once, in one sentence written by the backend from the calculation.
@@ -381,10 +468,24 @@ function statBlock(block) {
   return box;
 }
 
+// A block of quotes is all evidence: the page shows only its title, and a click shows the quotes.
 function quotesBlock(block) {
-  const box = el("div", "block");
-  box.append(...block.quotes.map(quoteLine));
-  return box;
+  const box = el("div", "block block-quotes");
+  box.append(el("p", "", "What customers said"));
+  return openEvidenceOnClick(box, "What customers said", block.quotes.map((q) => q.review_id), [], block.quotes);
+}
+
+// An insight: one bold sentence and the one chart or stat that shows it. The sentence is the chart's title, so
+// the chart's own title, caption and value table are left out; the reviews behind it open with a click.
+function insightBlock(block) {
+  const box = el("div", "block block-insight");
+  box.append(el("p", "insight-line", reportText(block.text, block.numbers)));
+  const visual = drawBlock(block.visual);
+  visual.classList.remove("block");
+  visual.querySelectorAll(".block-title, .covers, .table-scroll").forEach((node) => node.remove());
+  box.append(visual);
+  if (block.visual.cut) box.append(el("p", "chart-cut", block.visual.cut)); // e.g. "Top 6 of 11"
+  return openEvidenceOnClick(box, "Reviews behind this insight", block.review_ids);
 }
 
 function flaggedBlock(block) {
@@ -394,6 +495,7 @@ function flaggedBlock(block) {
 }
 
 const BLOCKS = {
+  insight: insightBlock,
   heading: (block) => el("h3", "block block-heading", block.text),
   text: paragraphBlock,
   highlight: paragraphBlock,
@@ -417,63 +519,35 @@ function fill(target, nodes, emptyText) {
 
 // --- Issues and Strengths ------------------------------------------------------------------------
 
-function themeName(entry) {
-  return `${KIND_NAMES[entry.kind]} ${entry.rank} · ${entry.theme}`;
-}
-
 function themeCard(entry) {
   const card = el("article", "panel finding");
   const head = el("div", "finding-head");
-  head.append(el("h2", "", themeName(entry)), el("span", `badge badge-${entry.kind}`, plural(entry.review_count, "review")));
+  head.append(el("h2", "", entry.theme), el("span", `badge badge-${entry.kind}`, plural(entry.review_count, "review")));
   card.append(head);
-  if (entry.others_average) card.append(averagesLine(entry));
-  [...new Set(entry.quotes.map((q) => q.review_id))].forEach((id) => {
-    const own = entry.quotes.filter((q) => q.review_id === id);
-    const line = el("p", "review-line");
-    line.append(reviewLink(id, own.map((q) => q.quote)), " ");
-    const text = reviews[id]?.comment || "";
-    const missing = addMarkedText(line, text, own.map((q) => q.quote), `mark-${entry.kind}`);
-    missing.forEach((quote) => line.append(" ", el("mark", `mark-${entry.kind}`, `“${quote}”`)));
-    card.append(line);
-  });
-  return card;
+  const impact = impactLine(entry);
+  if (impact) card.append(impact);
+  return openEvidenceOnClick(card, entry.theme, entry.review_ids, [entry.theme]);
 }
 
-// How the topic's reviews are rated compared with the other reviews (both computed in stats.py).
-function averagesLine(entry) {
-  return el("p", "averages", `Average ${entry.average_rating}★ vs ${entry.others_average}★ for the other reviews`);
+// How much lower (or higher) the topic's reviews are rated than the others (stats.py, formatted by
+// ledger.impact_label): "Impact on rating: −2.8★". No line at all when there is no clear impact.
+function impactLine(entry) {
+  return entry.impact ? el("p", "averages", `Impact on rating: ${entry.impact}`) : null;
 }
 
 function smallerTopic(entry) {
   const item = el("li");
   const text = el("span");
-  text.append(el("strong", "", themeName(entry)), " ");
-  entry.quotes.slice(0, 1).forEach((q) => text.append(reviewLink(q.review_id, [q.quote]), ` “${q.quote}”`));
+  text.append(el("strong", "", entry.theme));
   item.append(text, el("span", "", plural(entry.review_count, "review")));
-  return item;
-}
-
-function flaggedItem(item) {
-  const row = el("li");
-  const text = el("span");
-  const label = item.reason === "quote not found in the review" ? "Not found in the review: " : "";
-  text.append(
-    reviewLink(item.review_id, [item.quote]),
-    ` · ${item.topic}`,
-    el("br"),
-    `${label}“${item.quote}”`,
-    el("br"),
-    el("strong", "", item.reason),
-  );
-  row.append(text);
-  return row;
+  return openEvidenceOnClick(item, entry.theme, entry.review_ids, [entry.theme]);
 }
 
 // The backend's card limit (stats.MAIN_MAX_CARDS). If it changes there, change it here too.
-const MAIN_CARD_LIMIT = 5;
+const MAIN_CARD_LIMIT = 6;
 
 // Whether the page may say its topics have too few reviews. "main" is false for such a topic, but also for one
-// outside the card limit, so this is only claimed for 1 to 5 topics with none main.
+// outside the card limit, so this is only claimed for 1 to 6 topics with none main.
 const tooFewReviews = (topics) =>
   topics.length >= 1 && topics.length <= MAIN_CARD_LIMIT && !topics.some((topic) => topic.main);
 
@@ -484,6 +558,10 @@ function drawKindPage(page, kind, results) {
     ranked.filter((entry) => entry.main).map(themeCard),
     tooFewReviews(ranked) ? `No ${kind} is mentioned in enough reviews for the main list.` : "No topic made the main list.",
   );
+  // The bubble matrix holds the top topics; a small button under it lists all the smaller ones.
+  byId(`${page}-more`)?.remove();
+  const rest = ranked.filter((entry) => !entry.main);
+  if (rest.length) byId(`${page}-cards`).after(moreTopicsButton(rest, page));
 
   const smaller = byId(`${page}-smaller`);
   const count = results.totals[kind === "problem" ? "smaller_problems" : "smaller_strengths"];
@@ -492,11 +570,7 @@ function drawKindPage(page, kind, results) {
   smaller.querySelector("ul").replaceChildren(...ranked.filter((entry) => !entry.main).map(smallerTopic));
 
   drawReport(page, results);
-
-  const flagged = results.flagged.filter((item) => item.page === page);
-  const checking = byId(`${page}-checking`);
-  checking.hidden = flagged.length === 0;
-  checking.querySelector("ul").replaceChildren(...flagged.map(flaggedItem));
+  // Items the tool was unsure about are not shown on the page (they stay in the page data, "flagged").
 }
 
 // Why a page's report area is empty.
@@ -533,29 +607,20 @@ function drawReport(page, results) {
 
 // --- Correlations & trends -----------------------------------------------------------------------
 
+// A pattern: the grade, then the agent's sentence as the main line, then one grey line with the comparison
+// worked out by code and the number of reviews. The colour on the left says problem or strength.
 function patternCard(block, kind) {
-  const card = el("article", "panel finding");
-  const head = el("div", "finding-head");
-  head.append(el("h2", "", block.theme), el("span", `badge badge-${kind}`, plural(block.support, "review")));
+  const card = el("article", `panel finding pattern-card pattern-${kind}`);
   // Any pattern the backend does not grade "strong" is a weak link; "could be chance" only where the backend says so.
   const strong = block.grade === "strong";
   const couldBeChance = !strong && block.chance === "could be chance";
   const grade = strong ? "Strong evidence" : couldBeChance ? "Weak link, could be chance" : "Weak link";
-  const group = el("p", "pattern-group");
-  group.append(el("span", "grade", grade), ` ${formatDates(block.group)}`);
-  // The figures behind the sentence, for checking; "could be chance" is not said a second time.
-  const figures = formatDates(block.detail) + (couldBeChance ? "" : ` · ${block.chance}`);
   card.append(
-    head,
-    group,
-    el("p", "", reportText(block.text, block.numbers)),
-    el("p", "comparison", formatDates(block.comparison)),
-    el("p", "evidence", figures),
-    ...block.quotes.map(quoteLine),
-    ...otherReviews(block),
+    el("p", "pattern-grade", grade),
+    el("p", "insight-line", reportText(block.text, block.numbers)),
+    el("p", "pattern-sub", `${formatDates(block.comparison)} · ${plural(block.support, "review")}`),
   );
-  addNumbersNote(card, block.numbers);
-  return card;
+  return openEvidenceOnClick(card, block.theme, block.review_ids, [block.theme]);
 }
 
 function drawPatterns(results) {
@@ -568,9 +633,9 @@ function drawPatterns(results) {
   fill(byId("pattern-cards"), cards, "No pattern was found.");
 }
 
-// --- Strategic actions ---------------------------------------------------------------------------
+// --- Recommended actions ---------------------------------------------------------------------------
 
-const addressLine = (a) => `${a.kind === "problem" ? "Fixes" : "Builds on"}: ${a.theme}`;
+const addressLine = (a) => `${a.kind === "problem" ? "Aimed at" : "Builds on"}: ${a.theme}`;
 
 // A theme a failed action names. "Addresses", not "Fixes": the action did not pass the checks.
 const namedThemeLine = (a) =>
@@ -584,25 +649,64 @@ function failedActionCard(block) {
   card.append(el("p", "checking-label", "Needs checking"), el("h2", "", block.title || "Title not shown"), reason);
   if (block.text) card.append(el("p", "", reportText(block.text, block.numbers)));
   card.append(...block.addresses.map((a) => el("p", "link-note", namedThemeLine(a))));
-  if (block.review_ids.length) card.append(reviewList(block.review_ids));
   addNumbersNote(card, block.numbers);
-  return card;
+  return openEvidenceOnClick(card, block.title || "This action", block.review_ids, block.addresses.map((a) => a.theme));
+}
+
+// What a clicked action shows: the detailed recommendation, its chart or stat if it has one, the topics it is
+// aimed at (with their review counts and rating impact from the ranking), and a small link to the reviews.
+function showActionDetail(block) {
+  byId("evidence-popup-title").textContent = block.title;
+  const lead = byId("evidence-popup-about");
+  lead.textContent = reportText(block.text, block.numbers);
+  lead.classList.add("action-lead");
+  const parts = [];
+  if (block.details) parts.push(el("p", "action-details", reportText(block.details, block.numbers)));
+  if (block.visual) {
+    const box = el("div", "action-visual");
+    const visual = drawBlock(block.visual);
+    visual.classList.remove("block");
+    visual.querySelectorAll(".block-title, .covers, .table-scroll").forEach((node) => node.remove());
+    box.append(visual);
+    if (block.visual.cut) box.append(el("p", "chart-cut", block.visual.cut));
+    parts.push(box);
+  }
+  const topics = el("ul", "action-topics");
+  block.addresses.forEach((a) => {
+    const entry = rankingByTheme[a.theme];
+    const bits = [addressLine(a)];
+    if (entry) bits.push(plural(entry.review_count, "review"));
+    if (entry?.impact) bits.push(`Impact on rating: ${entry.impact}`);
+    topics.append(el("li", "", bits.join(" · ")));
+  });
+  parts.push(topics);
+  const known = block.review_ids.filter((id) => reviews[id]);
+  if (known.length) {
+    const link = el("button", "more-topics see-reviews", `See the ${plural(known.length, "review")} behind this`);
+    link.type = "button";
+    link.addEventListener("click", () => showEvidence(block.title, block.review_ids, block.addresses.map((a) => a.theme)));
+    parts.push(link);
+  }
+  byId("evidence-popup-body").replaceChildren(...parts);
+  byId("evidence-popup-list").replaceChildren();
+  const popup = byId("evidence-popup");
+  if (!popup.open) popup.showModal();
+  popup.scrollTop = 0;
 }
 
 function actionCard(block) {
   if (block.type !== "action") return failedActionCard(block);
   const card = el("article", "panel action-card");
   const top = block.addresses[0]; // the highest-ranked theme the action addresses
-  if (top.kind === "problem") card.append(el("span", "badge badge-problem", `Priority ${top.rank}`));
+  // The action's place in the list (ledger numbers them 1, 2, 3... in priority order); problems before strengths.
+  card.append(el("span", `badge badge-${top.kind}`, `Priority ${block.priority}`));
   card.append(
     el("h2", "", block.title),
     el("p", "", reportText(block.text, block.numbers)),
-    ...block.quotes.map(quoteLine),
     ...block.addresses.map((a) => el("p", "link-note", addressLine(a))),
-    ...otherReviews(block),
   );
   addNumbersNote(card, block.numbers);
-  return card;
+  return openOnClick(card, () => showActionDetail(block));
 }
 
 function drawActions(results) {
@@ -619,39 +723,8 @@ function drawActions(results) {
 
 // --- Home ----------------------------------------------------------------------------------------
 
+// Home is only the upload: it shows the counts and the skipped rows of the analysed file.
 function drawHome(results, counts, skipped) {
-  const top = [...results.ranking.problems.slice(0, 2), ...results.ranking.strengths.slice(0, 1)];
-  fill(
-    byId("home-findings"),
-    top.map((entry) => {
-      const item = el("li");
-      item.append(el("span", "", themeName(entry)), el("span", `badge badge-${entry.kind}`, entry.review_count));
-      return item;
-    }),
-    "No problem or strength was found.",
-  );
-  const checking = byId("home-checking");
-  const toCheck = results.totals.needs_checking;
-  checking.hidden = toCheck === 0;
-  checking.textContent = `${plural(toCheck, "item")} ${toCheck === 1 ? "needs" : "need"} checking`;
-
-  const actions = results.report.filter((block) => block.type === "action").slice(0, 3);
-  fill(
-    byId("home-actions"),
-    actions.map((block) => {
-      const first = block.addresses[0];
-      const item = el("li");
-      const line = el("p");
-      line.append(
-        el("strong", first.kind === "problem" ? "priority" : "strength", first.kind === "problem" ? `Priority ${first.rank}` : "Strength"),
-        ` · ${block.title}`,
-      );
-      item.append(line, ...block.addresses.map((a) => el("small", "", addressLine(a))));
-      return item;
-    }),
-    results.totals.failed_actions > 0 ? "No action passed the checks. See Strategic actions." : "No action was suggested.",
-  );
-
   byId("file-counts").textContent =
     `${plural(counts.reviews_analysed, "review")} analysed · ${counts.reviews_skipped} skipped`;
   byId("why-skipped").hidden = skipped.length === 0;
@@ -677,6 +750,8 @@ function hideUploadResult() {
 function renderResults(answer) {
   const results = answer.page;
   reviews = results.reviews;
+  evidence = results.evidence || {};
+  rankingByTheme = Object.fromEntries([...results.ranking.problems, ...results.ranking.strengths].map((e) => [e.theme, e]));
   drawKindPage("issues", "problem", results);
   drawKindPage("strengths", "strength", results);
   drawPatterns(results);
@@ -687,9 +762,10 @@ function renderResults(answer) {
 
 function clearResults() {
   reviews = {};
+  evidence = {};
+  rankingByTheme = {};
   showResultAreas(false);
   hideUploadResult();
-  byId("home-checking").hidden = true;
   document
     .querySelectorAll("ul[data-results], [data-results] ul, [data-results] .report, [data-results] .cards")
     .forEach((box) => box.replaceChildren());

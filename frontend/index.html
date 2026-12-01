@@ -18,11 +18,10 @@
     <!-- Home -->
     <section class="page" id="home">
       <div class="wrap">
-        <h1>Turn Customer Reviews Into Strategic Actions</h1>
+        <h1>Turn Customer Reviews Into Recommended Actions</h1>
 
-        <div class="steps">
+        <div class="steps steps-single">
           <section class="card upload">
-            <p class="step">STEP 1</p>
             <h2>Upload reviews</h2>
             <label class="dropzone" id="dropzone">
               <strong>Drop your review file here</strong>
@@ -41,34 +40,67 @@
               </div>
             </div>
             <button type="button" class="button button-navy" id="analyse" disabled>Analyse reviews</button>
-            <p class="waiting" id="waiting" role="status" hidden>Please wait, this can take a few minutes. Don't close or reload this page.</p>
           </section>
 
-          <section class="card findings">
-            <p class="step">STEP 2</p>
-            <h2>Issues and strengths identified</h2>
-            <p class="card-empty" data-empty>Awaiting content</p>
-            <ul id="home-findings" data-results hidden></ul>
-            <p class="warning" id="home-checking" hidden></p>
-            <button type="button" class="button button-navy button-ringed" data-go="issues">View</button>
-          </section>
-
-          <section class="card actions">
-            <p class="step">STEP 3</p>
-            <h2>Strategic actions</h2>
-            <p class="card-empty" data-empty>Awaiting content</p>
-            <ul id="home-actions" data-results hidden></ul>
-            <button type="button" class="button button-navy" data-go="actions">View</button>
-          </section>
         </div>
+        <!-- Home is only the upload (as in the backup): the results open on Issues, and each results page has its
+             own PDF button at the bottom. -->
+      </div>
+    </section>
 
-        <section class="download">
-          <div>
-            <h2>Download for business owners</h2>
-            <p>Save the full report as a PDF.</p>
-          </div>
-          <button type="button" class="button button-navy" data-print>Download PDF report</button>
-        </section>
+    <!-- Loading: shown instead of Home while the analysis runs. -->
+    <section class="page" id="loading" hidden>
+      <div class="wrap loading">
+        <h1 role="status">Analysing your reviews</h1>
+        <!-- A small robot checking papers with a magnifying glass (inline drawing, animated in style.css). -->
+        <svg class="robot-scene" viewBox="0 0 240 170" aria-hidden="true">
+          <line class="rb-desk" x1="20" y1="147" x2="220" y2="147"/>
+          <g class="paper paper-a">
+            <rect class="rb-paper" x="140" y="62" width="60" height="84" rx="6"/>
+            <line class="rb-text" x1="150" y1="76" x2="184" y2="76"/>
+            <line class="rb-text" x1="150" y1="88" x2="190" y2="88"/>
+            <line class="rb-text" x1="150" y1="100" x2="176" y2="100"/>
+            <line class="rb-text" x1="150" y1="112" x2="188" y2="112"/>
+            <line class="rb-text" x1="150" y1="124" x2="168" y2="124"/>
+            <path class="rb-tick" d="M176 128 l5 5 l10 -11"/>
+          </g>
+          <g class="paper paper-b">
+            <rect class="rb-paper" x="140" y="62" width="60" height="84" rx="6"/>
+            <line class="rb-title" x1="150" y1="76" x2="174" y2="76"/>
+            <circle class="rb-star rb-star-on" cx="152" cy="90" r="3.2"/>
+            <circle class="rb-star rb-star-on" cx="161" cy="90" r="3.2"/>
+            <circle class="rb-star rb-star-on" cx="170" cy="90" r="3.2"/>
+            <circle class="rb-star" cx="179" cy="90" r="3.2"/>
+            <circle class="rb-star" cx="188" cy="90" r="3.2"/>
+            <line class="rb-text" x1="150" y1="104" x2="190" y2="104"/>
+            <line class="rb-text" x1="150" y1="116" x2="180" y2="116"/>
+            <line class="rb-text" x1="150" y1="128" x2="164" y2="128"/>
+            <path class="rb-tick" d="M176 128 l5 5 l10 -11"/>
+          </g>
+          <g class="robot-bob">
+            <rect class="rb-body" x="36" y="104" width="10" height="26" rx="5"/>
+            <rect class="rb-body" x="44" y="96" width="56" height="50" rx="14"/>
+            <circle class="rb-light" cx="72" cy="118" r="5"/>
+            <line class="rb-antenna" x1="72" y1="40" x2="72" y2="29"/>
+            <circle class="rb-light rb-ball" cx="72" cy="25" r="5"/>
+            <rect class="rb-body" x="40" y="40" width="64" height="50" rx="16"/>
+            <rect class="rb-screen" x="49" y="50" width="46" height="30" rx="10"/>
+            <g class="rb-eyes">
+              <circle class="rb-eye" cx="64" cy="64" r="4.5"/>
+              <circle class="rb-eye" cx="80" cy="64" r="4.5"/>
+            </g>
+            <path class="rb-smile" d="M67 72 Q72 76 77 72"/>
+            <circle class="rb-cheek" cx="57" cy="72" r="3"/>
+            <circle class="rb-cheek" cx="87" cy="72" r="3"/>
+            <g class="robot-arm">
+              <line class="rb-arm" x1="100" y1="112" x2="140" y2="112"/>
+              <circle class="rb-body" cx="141" cy="112" r="5"/>
+              <line class="rb-arm" x1="141" y1="112" x2="154" y2="112"/>
+              <circle class="rb-lens" cx="170" cy="112" r="15"/>
+              <path class="rb-glint" d="M162 106 a9 9 0 0 1 7 -4"/>
+            </g>
+          </g>
+        </svg>
       </div>
     </section>
 
@@ -83,20 +115,23 @@
       </nav>
 
       <div class="wrap wrap-narrow">
-        <h1 class="page-question">What Customers Complain About</h1>
         <div class="title-row">
           <h1 class="title title-navy">Issues</h1>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <button type="button" class="title-link" data-go="strengths">Strengths</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
-          <button type="button" class="title-link" data-go="actions">Strategic actions</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
+          <button type="button" class="title-link" data-go="actions">Recommended actions</button>
         </div>
+        <h1 class="page-question">What Customers Complain About</h1>
 
         <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
         <!-- Everything here is drawn by render.js from the backend's answer. -->
         <div data-results hidden>
-          <div class="cards" id="issues-cards"></div>
-          <details class="smaller" id="issues-smaller" hidden>
+          <div class="cards bubble-grid" id="issues-cards"></div>
+          <details class="smaller print-only" id="issues-smaller" hidden>
             <summary>
               <span class="smaller-title"></span>
               <span class="when-closed">Show</span>
@@ -109,11 +144,9 @@
           <!-- The report agent's blocks for this page are drawn here, in order. -->
           <div class="panel report" id="issues-report"></div>
 
-          <section class="checking" id="issues-checking" hidden>
-            <h2>Issues</h2>
-            <p>The tool wasn't sure about these, so they weren't included in totals or rankings.</p>
-            <ul></ul>
-          </section>
+        </div>
+        <div class="page-buttons">
+          <button type="button" class="button button-navy" data-print>Download PDF report</button>
         </div>
       </div>
     </section>
@@ -129,19 +162,22 @@
       </nav>
 
       <div class="wrap wrap-narrow">
-        <h1 class="page-question">What Customers Praise</h1>
         <div class="title-row">
           <button type="button" class="title-link" data-go="issues">Issues</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <h1 class="title title-navy">Strengths</h1>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
-          <button type="button" class="title-link" data-go="actions">Strategic actions</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
+          <button type="button" class="title-link" data-go="actions">Recommended actions</button>
         </div>
+        <h1 class="page-question">What Customers Praise</h1>
 
         <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
         <div data-results hidden>
-          <div class="cards" id="strengths-cards"></div>
-          <details class="smaller" id="strengths-smaller" hidden>
+          <div class="cards bubble-grid" id="strengths-cards"></div>
+          <details class="smaller print-only" id="strengths-smaller" hidden>
             <summary>
               <span class="smaller-title"></span>
               <span class="when-closed">Show</span>
@@ -154,11 +190,9 @@
           <!-- The report agent's blocks for this page are drawn here, in order. -->
           <div class="panel report" id="strengths-report"></div>
 
-          <section class="checking" id="strengths-checking" hidden>
-            <h2>Issues</h2>
-            <p>The tool wasn't sure about these, so they weren't included in totals or rankings.</p>
-            <ul></ul>
-          </section>
+        </div>
+        <div class="page-buttons">
+          <button type="button" class="button button-navy" data-print>Download PDF report</button>
         </div>
       </div>
     </section>
@@ -176,11 +210,14 @@
       <div class="wrap wrap-narrow">
         <div class="title-row">
           <button type="button" class="title-link" data-go="issues">Issues</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <button type="button" class="title-link" data-go="strengths">Strengths</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <h1 class="title title-navy">Correlations &amp; trends</h1>
-          <button type="button" class="title-link" data-go="actions">Strategic actions</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
+          <button type="button" class="title-link" data-go="actions">Recommended actions</button>
         </div>
-        <p class="lead">This shows the Relationship between the Issues and Strengths Identified and the Trends observed across the reviews.</p>
+        <h1 class="page-question">Trends and Correlations in the Data</h1>
         <p class="legend">
           <span class="key key-problem">Problem</span>
           <span class="key key-strength">Strength</span>
@@ -189,38 +226,47 @@
         <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
         <div data-results hidden>
-          <h2 class="section-title">Insights</h2>
           <!-- The report agent's blocks for this page are drawn here, in order. -->
           <div class="panel report" id="patterns-report"></div>
 
           <!-- One card per pattern, strongest first. -->
           <div class="cards" id="pattern-cards"></div>
         </div>
+        <div class="page-buttons">
+          <button type="button" class="button button-navy" data-print>Download PDF report</button>
+        </div>
       </div>
     </section>
 
-    <!-- Strategic actions -->
+    <!-- Recommended actions -->
     <section class="page" id="actions" hidden>
       <nav class="crumbs" aria-label="Breadcrumb">
         <div class="crumbs-inner">
           <button type="button" class="crumb-home" data-go="home">Home</button>
           <span class="crumb-divider" aria-hidden="true">/</span>
-          <span class="crumb-current" aria-current="page">Strategic actions</span>
+          <span class="crumb-current" aria-current="page">Recommended actions</span>
         </div>
       </nav>
 
       <div class="wrap wrap-narrow">
         <div class="title-row">
           <button type="button" class="title-link" data-go="issues">Issues</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <button type="button" class="title-link" data-go="strengths">Strengths</button>
+          <span class="step-arrow" aria-hidden="true">→</span>
           <button type="button" class="title-link" data-go="patterns">Correlations &amp; trends</button>
-          <h1 class="title title-navy">Strategic actions</h1>
+          <span class="step-arrow" aria-hidden="true">→</span>
+          <h1 class="title title-navy">Recommended actions</h1>
         </div>
+        <h1 class="page-question">Recommended Actions</h1>
         <p class="panel empty" data-empty>Upload a file on Home to see results</p>
 
         <div data-results hidden>
           <div class="cards" id="action-cards"></div>
           <p class="warning actions-warning" id="failed-actions" hidden></p>
+        </div>
+        <div class="page-buttons">
+          <button type="button" class="button button-navy" data-print>Download PDF report</button>
         </div>
       </div>
     </section>
@@ -261,7 +307,19 @@
     </form>
   </dialog>
 
+  <!-- The reviews behind a clicked card or insight, each in full with its quotes marked. render.js fills it. -->
+  <dialog class="popup popup-review popup-evidence" id="evidence-popup" aria-labelledby="evidence-popup-title">
+    <h2 id="evidence-popup-title"></h2>
+    <p class="review-about" id="evidence-popup-about"></p>
+    <div class="evidence-body" id="evidence-popup-body"></div>
+    <ol class="evidence-list" id="evidence-popup-list"></ol>
+    <form method="dialog">
+      <button class="button button-navy" autofocus>OK</button>
+    </form>
+  </dialog>
+
   <script src="render.js"></script>
   <script src="app.js"></script>
+  <script src="guide.js"></script> <!-- experiment: the robot guide on Issues -->
 </body>
 </html>

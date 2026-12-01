@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from backend import llm
 from backend.extract import Observation
 from backend.loader import Review
-from backend.recommend import INSTRUCTIONS, MAX_REDRAFTS, ToolSession, theme_index, write_report
+from backend.recommend import INSTRUCTIONS, MAX_REDRAFTS, REPORT_SCHEMA, ToolSession, theme_index, write_report
 from backend.themes import Theme
 
 
@@ -242,9 +242,7 @@ def test_agent_is_told_actions_need_a_title_and_reviews_from_their_themes():
 
 
 def test_agent_is_told_to_keep_the_ledger_short_and_use_pies():
-    assert "at most 40 words" in INSTRUCTIONS
     assert "at most 6 insights" in INSTRUCTIONS
-    assert "at most 8 rows" in INSTRUCTIONS
     assert "pie_chart" in INSTRUCTIONS
 
 
@@ -257,4 +255,31 @@ def test_theme_index_is_ranked_by_rating_impact_and_shows_it():
     index = theme_index(THEMES, REVIEWS)
 
     assert "ranked by rating impact" in index
-    assert "associated with 0.64★ off your average rating" in index  # Price
+    assert "its reviews are rated 2.8★ lower than the others" in index  # Price
+
+
+def test_agent_writes_insights_one_sentence_and_one_visual():
+    assert "- insight:" in INSTRUCTIONS
+    assert "one sentence of at most 15 words" in INSTRUCTIONS
+    assert "visual" in INSTRUCTIONS
+    item = REPORT_SCHEMA["properties"]["blocks"]["items"]
+    assert "insight" in item["properties"]["type"]["enum"]
+    assert item["properties"]["visual"] == {"anyOf": [{"type": "string", "enum": ["bar_chart", "line_chart", "pie_chart", "stat"]}, {"type": "null"}]}
+
+
+def test_agent_writes_insights_and_patterns_as_punchy_takeaways_without_causes():
+    assert "takeaway" in INSTRUCTIONS
+    assert "Comfort is the clearest sign of a happy review" in INSTRUCTIONS
+    assert "never a cause" in INSTRUCTIONS
+    assert "professional" in INSTRUCTIONS and "no slang" in INSTRUCTIONS
+
+
+def test_agent_words_actions_constructively_without_implying_bad_faith():
+    assert "constructive" in INSTRUCTIONS
+    assert "never imply" in INSTRUCTIONS and "dishonest" in INSTRUCTIONS
+
+
+def test_agent_can_give_actions_details_and_a_visual():
+    assert "details" in INSTRUCTIONS
+    item = REPORT_SCHEMA["properties"]["blocks"]["items"]
+    assert item["properties"]["details"] == {"type": ["string", "null"]}

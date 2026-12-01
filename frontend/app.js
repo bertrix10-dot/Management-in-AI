@@ -14,7 +14,7 @@ document.addEventListener("click", (event) => {
   if (trigger) showPage(trigger.dataset.go);
 });
 
-// Report: "Download PDF report" on Home opens the browser's print window, which can save a PDF.
+// Report: "Download PDF report" (at the bottom of each results page) opens the browser's print window, which can save a PDF.
 // What gets printed is set in style.css.
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-print]")) window.print();
@@ -54,7 +54,6 @@ const filePopup = document.getElementById("file-popup");
 const filePopupMessage = document.getElementById("file-popup-message");
 const filePopupTitle = document.getElementById("file-popup-title");
 const filePopupHelp = document.getElementById("file-popup-help");
-const waiting = document.getElementById("waiting");
 
 // The chosen file, ready to send: { file }. Null until a CSV file has been read.
 let upload = null;
@@ -132,7 +131,11 @@ function setBusy(on) {
   dropzone.classList.toggle("busy", on);
   analyseButton.disabled = on || !upload;
   analyseButton.textContent = on ? "Analysing…" : "Analyse reviews";
-  waiting.hidden = !on;
+  if (on) {
+    showPage("loading"); // the loading screen replaces Home while the analysis runs
+  } else {
+    showPage("home"); // a finished analysis then opens Issues; a failed one stays here with its message
+  }
 }
 
 async function analyse() {
@@ -157,6 +160,7 @@ async function analyse() {
     try {
       renderResults(answer);
       showFile("Done");
+      showPage("issues"); // Home is only the upload: the results open on Issues
     } catch (error) {
       console.error(error);
       clearResults();
@@ -198,3 +202,24 @@ dropzone.addEventListener("drop", (event) => {
 ["dragover", "drop"].forEach((type) => {
   window.addEventListener(type, (event) => event.preventDefault());
 });
+
+// DEMO: http://127.0.0.1:8000/?demo draws made-up results (frontend/demo/results.json, real JACKETOWN reviews with
+// hand-made themes and report) with no upload and no model calls. ?demo&loading previews the loading screen.
+if (new URLSearchParams(location.search).has("demo")) {
+  fetch("demo/results.json")
+    .then((response) => response.json())
+    .then((answer) => {
+      renderResults(answer); // stays on Home, like a fresh visit
+      // Home has no links to the results (a real upload opens Issues), so the demo adds one.
+      const go = document.createElement("button");
+      go.type = "button";
+      go.className = "button button-navy";
+      go.dataset.go = "issues";
+      go.textContent = "View demo results";
+      go.style.cssText = "display: block; width: auto; margin: 24px auto 0; padding: 0 18px;";
+      document.querySelector("#home .steps").after(go);
+    })
+    .catch((error) => console.error("demo results could not be loaded", error));
+  // ?demo&loading: preview the loading screen, as if an analysis were running (it never finishes).
+  if (new URLSearchParams(location.search).has("loading")) setBusy(true);
+}

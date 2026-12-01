@@ -18,7 +18,11 @@ MAX_INSIGHT_WORDS = 40  # per text or highlight block: one or two sentences
 MAX_INSIGHTS_PER_PAGE = 6  # insight blocks per page (headings and pattern cards do not count)
 MAX_TABLE_ROWS = 8  # bigger tables go back to the agent: filter them or use a chart
 PIE_SLICES = 4  # a pie shows the top 4 and adds up the rest as "Other"
-INSIGHT_TYPES = ("text", "highlight", "stat", "quotes", "table", "bar_chart", "line_chart", "pie_chart")
+INSIGHT_TYPES = ("insight", "text", "highlight", "stat", "quotes", "table", "bar_chart", "line_chart", "pie_chart")
+ONE_LINER_WORDS = 15  # PROVISIONAL (NOTES.md): an insight is one sentence of at most this many words
+VISUALS = ("bar_chart", "line_chart", "pie_chart", "stat")  # what an insight shows under its sentence
+MAX_PATTERNS = 6  # PROVISIONAL (NOTES.md): pattern cards on the page, strongest first
+INSIGHT_MAX_BARS = 6  # PROVISIONAL (NOTES.md): an insight's bar chart fits the screen without scrolling
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -608,6 +612,53 @@ def _pie(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     }
 
 
+def _insight(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    """One sentence and the one chart or stat that shows it. The sentence is the visual's title, so the visual
+    has none; the reviews behind it are opened by clicking, not shown."""
+    text, numbers = _filled(block, ctx, errors)
+    words = len(text.split())
+    if words > ONE_LINER_WORDS:
+        errors.append(f"'text' is too long ({words} words); an insight is one sentence of at most {ONE_LINER_WORDS} words")
+    if re.search(r"[.!?]\s+\S", text):
+        errors.append("'text' has more than one sentence; an insight is one sentence")
+    review_ids = _review_ids(block, ctx, errors)
+    return {"type": "insight", "text": text, "numbers": numbers, "review_ids": review_ids, "visual": _visual(block, ctx, errors)}
+
+
+def _visual(block: Mapping, ctx: Context, errors: list[str]) -> dict:
+    """The one chart or stat of an insight (or an action): checked as a chart or stat block; its title and label are
+    not shown, because the sentence above it is the title."""
+    visual = block.get("visual")
+    if visual not in VISUALS:
+        raise BlockError(f"'visual' must be one of: {', '.join(VISUALS)} (the chart or stat that shows the sentence)")
+    shown = RENDERERS[visual]({**block, "type": visual, "title": "insight", "label": "insight"}, ctx, errors)
+    shown = {key: value for key, value in shown.items() if key not in ("title", "label")}
+    if visual == "bar_chart":
+        shown = _biggest_bars(shown, block.get("x"))
+    return shown
+
+
+def _biggest_bars(chart: dict, x: Any) -> dict:
+    """An insight's bar chart keeps its INSIGHT_MAX_BARS biggest bars (in the tool's order) and says it was cut.
+    A timeline cannot drop months, so a bar chart by month with more bars is sent back as a line chart."""
+    xs = list(dict.fromkeys(point[0] for series in chart["series"] for point in series["points"]))
+    if len(xs) <= INSIGHT_MAX_BARS:
+        return chart
+    if x == "month":
+        raise BlockError(
+            f"an insight's bar chart has at most {INSIGHT_MAX_BARS} bars and this one has {len(xs)} months; "
+            "use a line_chart for a timeline"
+        )
+    totals = {value: sum(p[1] for s in chart["series"] for p in s["points"] if p[0] == value) for value in xs}
+    keep = set(sorted(xs, key=lambda value: -totals[value])[:INSIGHT_MAX_BARS])  # ties keep the tool's order
+    series, labels = [], []
+    for s, texts in zip(chart["series"], chart["labels"]):
+        kept = [(point, text) for point, text in zip(s["points"], texts) if point[0] in keep]
+        series.append({**s, "points": [point for point, _ in kept]})
+        labels.append([text for _, text in kept])
+    return {**chart, "series": series, "labels": labels, "cut": f"Top {INSIGHT_MAX_BARS} of {len(xs)}"}
+
+
 PATTERN_QUOTES = 2  # checked quotes code attaches to each pattern
 
 
@@ -615,7 +666,7 @@ def _comparison(p: stats.PatternStats) -> str:
     """The pattern in one statement a manager can read without comparing numbers."""
     if p.lift == float("inf"):
         return f'"{p.theme}" is only mentioned in {p.group_label}'
-    return f'"{p.theme}" is {format_value("lift", p.lift)} more common in {p.group_label} than in other reviews'
+    return f'"{p.theme}" is {format_value("lift", p.lift)} more common in {p.group_label}'
 
 
 def _comparison_detail(p: stats.PatternStats) -> str:
@@ -659,6 +710,7 @@ def _pattern(block: Mapping, ctx: Context, errors: list[str]) -> dict:
 
 
 ACTION_QUOTES = 2  # checked quotes code attaches to each action
+ACTION_DETAIL_WORDS = 60  # PROVISIONAL (NOTES.md): the detailed recommendation shown when an action is clicked
 
 
 def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
@@ -682,9 +734,17 @@ def _action(block: Mapping, ctx: Context, errors: list[str]) -> dict:
     not_ranked = [a["theme"] for a in addresses if a["rank"] is None]
     if not_ranked:
         errors.append(f"theme(s) with no counted reviews: {', '.join(not_ranked)}")
+    # Shown when the action is clicked: a more detailed recommendation and, if it helps, one chart or stat.
+    details = ""
+    if block.get("details"):
+        details, more_numbers = _filled({**block, "text": block["details"]}, ctx, errors)
+        numbers += more_numbers
+        if len(details.split()) > ACTION_DETAIL_WORDS:
+            errors.append(f"'details' is too long ({len(details.split())} words); write at most {ACTION_DETAIL_WORDS} words")
+    visual = _visual(block, ctx, errors) if block.get("visual") is not None else None
     return {
         "type": "action", "title": title, "text": text, "numbers": numbers, "addresses": addresses,
-        "review_ids": review_ids, "quotes": quotes,
+        "review_ids": review_ids, "quotes": quotes, "details": details, "visual": visual,
     }
 
 
@@ -751,6 +811,7 @@ def _failed_action(block: Mapping, ctx: Context) -> dict:
 
 
 RENDERERS: dict[str, Callable[[Mapping, Context, list[str]], dict | None]] = {
+    "insight": _insight,
     "heading": _heading,
     "text": _paragraph,
     "highlight": _paragraph,
@@ -847,7 +908,11 @@ def _in_priority_order(report: list[dict]) -> list[dict]:
             return (failed, True)
         return (failed, False, top["kind"] != "problem", top["rank"], (block["title"] or "").casefold())
 
-    actions = iter(sorted((block for block in report if block["page"] == "actions"), key=priority))
+    ordered = sorted((block for block in report if block["page"] == "actions"), key=priority)
+    # Each action that passed the checks gets its place in this list: Priority 1, 2, 3... as shown on the page.
+    for number, block in enumerate((b for b in ordered if b["type"] == "action"), 1):
+        block["priority"] = number
+    actions = iter(ordered)
     return [next(actions) if block["page"] == "actions" else block for block in report]
 
 
@@ -876,6 +941,12 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
             flagged_block |= _failed_action(block, ctx)  # with its own, more exact reason
         report.append(flagged_block)
     report = _in_priority_order(report)
+    # Only the strongest patterns are shown (strong first, then by support; ties keep the agent's order).
+    pattern_at = [i for i, b in enumerate(report) if b["type"] == "pattern"]
+    strongest = sorted(pattern_at, key=lambda i: (report[i]["grade"] != "strong", -report[i]["support"]))
+    dropped = set(strongest[MAX_PATTERNS:])
+    left_out += [{"type": "pattern", "page": "patterns", "reason": f"only the {MAX_PATTERNS} strongest patterns are shown"}] * len(dropped)
+    report = [b for i, b in enumerate(report) if i not in dropped]
     # Cross-analysis findings, strongest first (code decides the order): for the patterns page and the home summary.
     patterns = sorted(
         (
@@ -901,6 +972,7 @@ def build_ledger(blocks: Sequence[Any], ctx: Context) -> dict:
         "ranking": ranking,
         "flagged": flagged,
         "reviews": _cited_reviews(ctx, report, ranking, flagged),
+        "evidence": _evidence(ctx),  # each review's counted quotes by theme: what a clicked card shows
         "left_out": left_out,  # insight blocks over the page cap: not shown, listed for the team
     }
 
@@ -928,18 +1000,38 @@ def _cited_reviews(ctx: Context, report: list[dict], ranking: dict, flagged: lis
     }
 
 
+def _evidence(ctx: Context) -> dict[str, list[dict[str, str]]]:
+    """Every counted quote (verified or resolved by vote, never flagged), per review, with its theme, in theme order.
+    The page shows no quotes until a card is clicked; then it lists the card's reviews with these quotes marked."""
+    evidence: dict[str, list[dict[str, str]]] = {}
+    for theme in ctx.themes:
+        for o in theme.observations:
+            if o.status in COUNTED_STATUSES and o.review_id in ctx.reviews_by_id:
+                evidence.setdefault(o.review_id, []).append({"theme": theme.name, "quote": o.quote})
+    return evidence
+
+
 RANKING_QUOTES = 2  # checked quotes code attaches to each ranked theme
 SMALL_FILE_REVIEWS = 30  # PROVISIONAL (NOTES.md): below this, rating impacts are flagged as rough estimates
 SMALL_FILE_NOTE = "Based on fewer than 30 reviews: the rating impacts are rough estimates."
 
 
+NOT_LINKED_GAP = 0.05  # a gap below this (it rounds to 0.0 stars) or pointing the other way is "not linked"
+
+
+def impact_label(s: stats.ThemeStats) -> str:
+    """For the card, "Impact on rating: -2.8★": how much lower (problem) or higher (strength) the theme's reviews are
+    rated than the other reviews; "" when it is not linked to lower (or higher) ratings."""
+    if s.gap < NOT_LINKED_GAP:
+        return ""
+    return f"{'−' if s.theme.kind == 'problem' else '+'}{s.gap:.1f}★"
+
+
 def impact_text(s: stats.ThemeStats) -> str:
-    """A theme's rating impact in words. "Associated with", never "costs": it is a link, not a proven cause."""
-    if s.impact < 0.005:  # shows as 0.00 or below
+    """The same in words, for the agent's theme index."""
+    if s.gap < NOT_LINKED_GAP:
         return f"mentioned, but not linked to {'lower' if s.theme.kind == 'problem' else 'higher'} ratings"
-    if s.theme.kind == "problem":
-        return f"associated with {s.impact:.2f}★ off your average rating"
-    return f"associated with +{s.impact:.2f}★ on your average rating"
+    return f"its reviews are rated {s.gap:.1f}★ {'lower' if s.theme.kind == 'problem' else 'higher'} than the others"
 
 
 def _theme_quotes(theme: Theme) -> list[dict]:
@@ -973,6 +1065,7 @@ def _ranking_section(ctx: Context) -> dict:
             "quotes": _theme_quotes(s.theme),
             # Rating impact, the ranking key (CLAUDE.md "Ranking"), in words for the card.
             "impact_text": impact_text(s),
+            "impact": impact_label(s),
             "others_average": "" if s.others_average is None else format_value("average_rating", s.others_average),
         }
 
