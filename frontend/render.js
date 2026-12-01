@@ -389,7 +389,7 @@ function quotesBlock(block) {
 
 function flaggedBlock(block) {
   const box = el("div", "block block-flagged");
-  box.append(el("strong", "", "Needs checking"), el("p", "", block.reason));
+  box.append(el("strong", "", "Issues"), el("p", "", block.reason));
   return box;
 }
 
@@ -581,7 +581,7 @@ function failedActionCard(block) {
   const card = el("article", "panel action-card action-flagged");
   const reason = el("p");
   reason.append(el("strong", "", block.reason));
-  card.append(el("p", "checking-label", "Needs checking"), el("h2", "", block.title || "Title not shown"), reason);
+  card.append(el("p", "checking-label", "Issues"), el("h2", "", block.title || "Title not shown"), reason);
   if (block.text) card.append(el("p", "", reportText(block.text, block.numbers)));
   card.append(...block.addresses.map((a) => el("p", "link-note", namedThemeLine(a))));
   if (block.review_ids.length) card.append(reviewList(block.review_ids));
@@ -609,12 +609,6 @@ function drawActions(results) {
   // Already in priority order: the backend sorts them by code rank.
   const blocks = results.report.filter((block) => block.page === "actions");
   fill(byId("action-cards"), blocks.map(actionCard), "No action was suggested.");
-  const failed = results.totals.failed_actions;
-  const warning = byId("failed-actions");
-  warning.hidden = failed === 0;
-  warning.textContent =
-    `${plural(failed, "action")} did not pass the checks. ` +
-    `${failed === 1 ? "It stays" : "They stay"} on this page, marked "needs checking".`;
 }
 
 // --- Home ----------------------------------------------------------------------------------------

@@ -178,7 +178,6 @@ mark { padding: 2px 5px; border-radius: 4px; }
 .action-card h2 + p { margin-top: 3px; }
 .action-card blockquote { margin-top: 15px; padding: 6px 8px; border-left: 3px solid var(--navy); border-radius: 3px; background: #f8f9fb; }
 .link-note { margin-top: 14px; font-size: 16px; color: var(--grey); }
-.actions-warning { margin-top: 18px; padding: 7px 12px; font-size: 16px; }
 
 /* Results: shared parts */
 .empty { margin-top: 18px; padding: 18px 21px; font-size: 16px; color: var(--grey); }
@@ -280,7 +279,7 @@ th { background: #f8f9fb; }
   .title-row { display: block; }
   .title { font-size: 26px; } /* the same size as on screen, whatever the paper width */
   /* Keep each card, box and row on one page */
-  .panel, .smaller, .checking, .actions-warning, li { break-inside: avoid; page-break-inside: avoid; }
+  .panel, .smaller, .checking, li { break-inside: avoid; page-break-inside: avoid; }
   .report { break-inside: auto; page-break-inside: auto; } /* a long report may run over several pages */
   /* Keep headings with what follows them */
   .section-title { break-after: avoid; page-break-after: avoid; }
