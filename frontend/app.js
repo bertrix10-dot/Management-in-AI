@@ -42,6 +42,50 @@ window.addEventListener("afterprint", () => {
   });
 });
 
+// PDF report: one A4 sheet per results page. Just before printing, each page is measured at the sheet's width and
+// scaled down (zoom) only as much as it needs to fit one sheet; after printing it goes back to normal.
+const PRINT_PAGES = ["issues", "strengths", "patterns", "actions"];
+const SHEET = { width: 718, height: 1047 }; // A4 at 96 px per inch, minus the 10 mm margins of @page (style.css)
+const SHEET_SAFETY = 0.95; // screen and print layouts differ slightly (paper can be a bit taller): keep 5% room
+const LOGO_ROOM = 80; // the report's logo sits above the first page
+
+// A scaled-down page has more room per line, so its content re-flows and gets shorter: the largest scale that
+// fits is found by trying (a binary search), not by one division.
+function fitOnePage(page, room) {
+  page.style.zoom = "1";
+  if (page.getBoundingClientRect().height <= room) return;
+  let fits = 0.3;
+  let tooBig = 1;
+  for (let step = 0; step < 9; step += 1) {
+    const zoom = (fits + tooBig) / 2;
+    page.style.zoom = String(zoom);
+    if (page.getBoundingClientRect().height <= room) fits = zoom;
+    else tooBig = zoom;
+  }
+  page.style.zoom = String(fits);
+}
+
+function fitPagesForPrint() {
+  document.body.classList.add("measure-print"); // style.css: the print layout, applied on screen to measure it
+  const pages = PRINT_PAGES.map((id) => document.getElementById(id)).filter(Boolean);
+  const wasHidden = pages.map((page) => page.hidden);
+  pages.forEach((page) => {
+    page.hidden = false;
+    page.style.zoom = "";
+    page.style.width = `${SHEET.width}px`;
+  });
+  pages.forEach((page, i) => fitOnePage(page, (SHEET.height - (i === 0 ? LOGO_ROOM : 0)) * SHEET_SAFETY));
+  pages.forEach((page, i) => {
+    page.style.width = "";
+    page.hidden = wasHidden[i];
+  });
+  document.body.classList.remove("measure-print");
+}
+window.addEventListener("beforeprint", fitPagesForPrint);
+window.addEventListener("afterprint", () => {
+  PRINT_PAGES.forEach((id) => document.getElementById(id)?.style.removeProperty("zoom"));
+});
+
 // Upload box: drop a file on it, or click it to browse. Only CSV files are accepted; any other file opens
 // a pop-up.
 const dropzone = document.getElementById("dropzone");

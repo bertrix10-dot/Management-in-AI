@@ -254,7 +254,7 @@ th { background: #f8f9fb; }
 
 /* Printed report: Issues, Strengths, Correlations & trends and Recommended actions, each on a new sheet. No Home. */
 .print-logo { display: none; }
-@page { margin: 14mm; }
+@page { size: A4 portrait; margin: 10mm; } /* app.js fits each results page to one sheet (SHEET) */
 @media print {
   /* Without this, browsers drop background colours, and the white text on them disappears. */
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -489,3 +489,58 @@ th { background: #f8f9fb; }
 @media (max-width: 480px) { .guide-robot { width: 86px; } .guide-bubble { margin-top: 24px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .guide, .guide * { animation: none !important; } .guide .robot-arm { transform: rotate(-30deg); } }
 @media print { .guide { display: none !important; } }
+
+/* PDF report: one sheet per results page (each scaled to fit by app.js), with the same layout as on screen.
+   .measure-print applies the print layout on screen for a moment, so app.js can measure each page. */
+@media print {
+  .title-row { display: none !important; } /* the big title says which page it is */
+  .bubble-grid, #pattern-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #issues, #strengths, #patterns, #actions { break-inside: avoid; page-break-inside: avoid; }
+}
+.measure-print .wrap-narrow { max-width: none; padding: 0; }
+.measure-print .crumbs, .measure-print .page-buttons, .measure-print .more-topics, .measure-print .title-row,
+.measure-print [data-empty] { display: none !important; }
+.measure-print .print-only { display: block !important; }
+.measure-print .bubble-grid, .measure-print #pattern-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+
+/* Line charts inside insights are narrow: label every other month so the labels never overlap */
+.block-insight .line-x .every-other, .action-visual .line-x .every-other { visibility: hidden; }
+
+/* PDF report, compact: less empty space on paper, so each page needs less scaling and the text stays readable.
+   The same rules apply to .measure-print, the on-screen copy app.js measures. */
+@media print {
+  .bubble-grid { gap: 10px; }
+  .bubble-grid > .finding { min-height: 0 !important; padding: 12px 14px; }
+  .bubble-grid .averages { padding-top: 6px; }
+  .smaller ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .smaller li { padding: 5px 12px; font-size: 13px; border-top: 0; }
+  .smaller summary { min-height: 0; padding: 6px 12px; }
+  .section-title { margin-top: 14px; }
+  .page-question, .title-row + .page-question { margin: 0 0 10px; }
+  .report { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px; }
+  .panel.report { padding: 10px; }
+  .block-insight { padding: 12px; gap: 8px; }
+  .insight-line { font-size: 17px; }
+  .pie-plot { width: 110px; height: 110px; }
+  .action-card { margin-top: 10px; padding: 14px 16px 12px; }
+}
+.measure-print .bubble-grid { gap: 10px; }
+.measure-print .bubble-grid > .finding { min-height: 0 !important; padding: 12px 14px; }
+.measure-print .bubble-grid .averages { padding-top: 6px; }
+.measure-print .smaller ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.measure-print .smaller li { padding: 5px 12px; font-size: 13px; border-top: 0; }
+.measure-print .smaller summary { min-height: 0; padding: 6px 12px; }
+.measure-print .section-title { margin-top: 14px; }
+.measure-print .page-question, .measure-print .title-row + .page-question { margin: 0 0 10px; }
+.measure-print .report { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px; }
+.measure-print .panel.report { padding: 10px; }
+.measure-print .block-insight { padding: 12px; gap: 8px; }
+.measure-print .insight-line { font-size: 17px; }
+.measure-print .pie-plot { width: 110px; height: 110px; }
+.measure-print .action-card { margin-top: 10px; padding: 14px 16px 12px; }
+@media print {
+  .block-insight .block-pie { display: flex; align-items: center; gap: 12px; }
+  .block-insight .block-pie .pie-legend { margin-top: 0; font-size: 13px; }
+}
+.measure-print .block-insight .block-pie { display: flex; align-items: center; gap: 12px; }
+.measure-print .block-insight .block-pie .pie-legend { margin-top: 0; font-size: 13px; }
