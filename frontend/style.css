@@ -544,3 +544,23 @@ th { background: #f8f9fb; }
 }
 .measure-print .block-insight .block-pie { display: flex; align-items: center; gap: 12px; }
 .measure-print .block-insight .block-pie .pie-legend { margin-top: 0; font-size: 13px; }
+/* Guide on Home: in the page flow, centred under the upload card */
+.guide.guide-inline { position: static; justify-content: center; align-items: center; max-width: none; margin: 18px auto 0; }
+.guide.guide-inline .guide-bubble { margin-top: 0; }
+.guide.guide-inline .guide-robot { width: 96px; }
+/* Home: the ReviewLens logo, centred above the headline */
+.home-logo { display: block; height: 84px; max-width: 100%; margin: 0 auto 14px; }
+
+/* Home, compact: logo, headline, upload card and robot fit on one screen */
+#home .wrap { padding-top: 22px; padding-bottom: 24px; }
+#home .home-logo { height: 64px; margin-bottom: 8px; }
+#home h1 { font-size: 28px; }
+#home .steps { margin-top: 14px; }
+#home .card.upload { min-height: 0; padding: 18px 22px; }
+#home .card.upload h2 { margin-bottom: 10px; font-size: 20px; }
+#home .dropzone { height: 108px; }
+#home .hint { margin: 10px 4px; }
+#home .card .button { margin-top: 6px; }
+#home .guide.guide-inline { margin-top: 12px; }
+#home .guide.guide-inline .guide-robot { width: 78px; }
+#home .guide.guide-inline .guide-bubble { padding: 10px 14px; }
